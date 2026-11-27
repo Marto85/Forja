@@ -1,0 +1,150 @@
+import React from 'react';
+import type { MuscleSubzoneId } from '../types/workout';
+
+interface MuscleAnatomySVGProps {
+  primary: MuscleSubzoneId;
+  secondary?: MuscleSubzoneId[];
+}
+
+/**
+ * Mapa anatómico de frente y espalda usando ilustraciones écorché reales
+ * con capas vectoriales en modo multiply para resaltar en rojo los músculos
+ * primarios y en naranja los secundarios sin tapar las fibras musculares.
+ */
+export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
+  primary,
+  secondary = [],
+}) => {
+  const getColor = (ids: MuscleSubzoneId[]) => {
+    if (ids.includes(primary)) return 'rgba(225, 29, 72, 0.72)'; // rojo carmesí
+    if (ids.some((id) => secondary.includes(id))) return 'rgba(249, 115, 22, 0.55)'; // naranja
+    return 'transparent';
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="grid grid-cols-2 gap-3 w-full max-w-[340px]">
+        {/* VISTA FRONTAL */}
+        <div className="flex flex-col items-center">
+          <div className="w-full aspect-square rounded-xl bg-white overflow-hidden border border-zinc-800 relative">
+            <svg viewBox="0 0 200 200" className="w-full h-full" aria-label="Mapa muscular frontal">
+              <image
+                href="/anatomy/front.jpg"
+                x="0"
+                y="0"
+                width="200"
+                height="200"
+                preserveAspectRatio="xMidYMid meet"
+              />
+              <g style={{ mixBlendMode: 'multiply' }}>
+                {/* Deltoides Anterior / Lateral */}
+                <ellipse cx="77" cy="54" rx="7" ry="8" fill={getColor(['deltoides_anterior', 'deltoides_lateral'])} />
+                <ellipse cx="123" cy="54" rx="7" ry="8" fill={getColor(['deltoides_anterior', 'deltoides_lateral'])} />
+
+                {/* Pecho Superior */}
+                <path d="M84 48 Q100 46 116 48 L114 55 Q100 53 86 55 Z" fill={getColor(['pecho_superior', 'pecho_medio'])} />
+                {/* Pecho Medio */}
+                <path d="M84 55 L99 55 L99 65 L85 64 Z" fill={getColor(['pecho_medio'])} />
+                <path d="M101 55 L116 55 L115 64 L101 65 Z" fill={getColor(['pecho_medio'])} />
+                {/* Pecho Inferior */}
+                <path d="M85 64 Q92 68 99 65 L99 69 Q92 71 86 67 Z" fill={getColor(['pecho_inferior', 'pecho_medio'])} />
+                <path d="M115 64 Q108 68 101 65 L101 69 Q108 71 114 67 Z" fill={getColor(['pecho_inferior', 'pecho_medio'])} />
+
+                {/* Recto Abdominal */}
+                <rect x="92" y="69" width="16" height="29" rx="4" fill={getColor(['abdominales', 'estabilidad'])} />
+                {/* Oblicuos */}
+                <path d="M84 71 L91 73 L91 96 L85 92 Z" fill={getColor(['oblicuos', 'estabilidad'])} />
+                <path d="M116 71 L109 73 L109 96 L115 92 Z" fill={getColor(['oblicuos', 'estabilidad'])} />
+
+                {/* Bíceps */}
+                <ellipse cx="75" cy="72" rx="5" ry="10" fill={getColor(['biceps'])} />
+                <ellipse cx="125" cy="72" rx="5" ry="10" fill={getColor(['biceps'])} />
+
+                {/* Antebrazos */}
+                <ellipse cx="71" cy="94" rx="4.5" ry="10" fill={getColor(['antebrazos'])} />
+                <ellipse cx="129" cy="94" rx="4.5" ry="10" fill={getColor(['antebrazos'])} />
+
+                {/* Cuádriceps */}
+                <path d="M83 114 L98 116 L97 148 L85 147 Z" fill={getColor(['cuadriceps'])} />
+                <path d="M117 114 L102 116 L103 148 L115 147 Z" fill={getColor(['cuadriceps'])} />
+
+                {/* Aductores */}
+                <path d="M95 117 L99 117 L98 139 L94 139 Z" fill={getColor(['aductores_abductores'])} />
+                <path d="M105 117 L101 117 L102 139 L106 139 Z" fill={getColor(['aductores_abductores'])} />
+
+                {/* Gemelos */}
+                <ellipse cx="89" cy="166" rx="4.5" ry="12" fill={getColor(['gemelos'])} />
+                <ellipse cx="111" cy="166" rx="4.5" ry="12" fill={getColor(['gemelos'])} />
+              </g>
+            </svg>
+          </div>
+          <span className="text-[11px] uppercase tracking-wider text-zinc-400 mt-1">Frente</span>
+        </div>
+
+        {/* VISTA TRASERA */}
+        <div className="flex flex-col items-center">
+          <div className="w-full aspect-square rounded-xl bg-white overflow-hidden border border-zinc-800 relative">
+            <svg viewBox="0 0 200 200" className="w-full h-full" aria-label="Mapa muscular posterior">
+              <image
+                href="/anatomy/back.jpg"
+                x="0"
+                y="0"
+                width="200"
+                height="200"
+                preserveAspectRatio="xMidYMid meet"
+              />
+              <g style={{ mixBlendMode: 'multiply' }}>
+                {/* Deltoides Posterior y Lateral */}
+                <ellipse cx="77" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral'])} />
+                <ellipse cx="123" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral'])} />
+
+                {/* Espalda Alta y Trapecio */}
+                <path d="M88 42 L100 39 L112 42 L109 66 L100 71 L91 66 Z" fill={getColor(['espalda_alta'])} />
+
+                {/* Dorsales */}
+                <path d="M81 58 L93 64 L94 87 L85 82 Z" fill={getColor(['dorsales'])} />
+                <path d="M119 58 L107 64 L106 87 L115 82 Z" fill={getColor(['dorsales'])} />
+
+                {/* Lumbares */}
+                <rect x="93" y="76" width="14" height="20" rx="4" fill={getColor(['lumbares', 'estabilidad'])} />
+
+                {/* Tríceps */}
+                <ellipse cx="75" cy="72" rx="5" ry="10" fill={getColor(['triceps'])} />
+                <ellipse cx="125" cy="72" rx="5" ry="10" fill={getColor(['triceps'])} />
+
+                {/* Antebrazos */}
+                <ellipse cx="71" cy="94" rx="4.5" ry="10" fill={getColor(['antebrazos'])} />
+                <ellipse cx="129" cy="94" rx="4.5" ry="10" fill={getColor(['antebrazos'])} />
+
+                {/* Glúteos */}
+                <path d="M83 98 Q91 95 99 100 L99 116 Q90 119 83 113 Z" fill={getColor(['gluteos', 'aductores_abductores'])} />
+                <path d="M117 98 Q109 95 101 100 L101 116 Q110 119 117 113 Z" fill={getColor(['gluteos', 'aductores_abductores'])} />
+
+                {/* Isquiotibiales */}
+                <path d="M84 118 L98 118 L97 148 L85 147 Z" fill={getColor(['isquiotibiales'])} />
+                <path d="M116 118 L102 118 L103 148 L115 147 Z" fill={getColor(['isquiotibiales'])} />
+
+                {/* Gemelos */}
+                <ellipse cx="89" cy="166" rx="5.5" ry="13" fill={getColor(['gemelos'])} />
+                <ellipse cx="111" cy="166" rx="5.5" ry="13" fill={getColor(['gemelos'])} />
+              </g>
+            </svg>
+          </div>
+          <span className="text-[11px] uppercase tracking-wider text-zinc-400 mt-1">Espalda</span>
+        </div>
+      </div>
+
+      {/* Leyenda */}
+      <div className="flex items-center gap-4 text-xs text-zinc-400 mt-1">
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block" />
+          Primario
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block" />
+          Secundario
+        </span>
+      </div>
+    </div>
+  );
+};

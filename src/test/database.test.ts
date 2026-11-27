@@ -1,0 +1,128 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import {
+  KinetixDB,
+  seedDatabaseIfNeeded,
+  getPreviousSetsForExercise,
+  getBestWeightForExercise,
+  calculateSessionVolume,
+  exportDatabaseBackup,
+  importDatabaseBackup,
+} from '../db/database';
+import { DEFAULT_EXERCISES } from '../data/exercises';
+import { MUSCLE_ZONES } from '../data/muscleHierarchy';
+import type { WorkoutSession } from '../types/workout';
+
+describe('Kinetix Database & Catalog', () => {
+  let testDb: KinetixDB;
+
+  beforeEach(async () => {
+    testDb = new KinetixDB(`TestDB-${Math.random()}`);
+    await seedDatabaseIfNeeded(testDb);
+  });
+
+  it('agrupa correctamente las subdivisiones de Piernas y demás zonas', () => {
+    const piernas = MUSCLE_ZONES.find((z) => z.id === 'piernas');
+    expect(piernas).toBeDefined();
+    const subIds = piernas!.subzones.map((s) => s.id);
+    expect(subIds).toEqual(
+      expect.arrayContaining([
+        'cuadriceps',
+        'isquiotibiales',
+        'gluteos',
+        'gemelos',
+        'aductores_abductores',
+      ])
+    );
+
+    for (const ex of DEFAULT_EXERCISES) {
+      const zone = MUSCLE_ZONES.find((z) => z.id === ex.zone);
+      expect(zone).toBeDefined();
+      expect(zone!.subzones.some((s) => s.id === ex.primarySubzone)).toBe(true);
+    }
+  });
+
+  it('siembra ejercicios y rutinas iniciales en IndexedDB', async () => {
+    const exCount = await testDb.exercises.count();
+    const rtCount = await testDb.routines.count();
+    expect(exCount).toBe(DEFAULT_EXERCISES.length);
+    expect(rtCount).toBeGreaterThanOrEqual(2);
+  });
+
+  it('recupera la última marca ("Anterior") y el mejor peso histórico', async () => {
+    const olderSession: WorkoutSession = {
+      id: 's-1',
+      name: 'Día 1',
+      startedAt: 1000,
+      endedAt: 2000,
+      exercises: [
+        {
+          id: 'le-1',
+          exerciseId: 'ex-prensa-45',
+          restSeconds: 120,
+          sets: [
+            { id: 'st-1', setNumber: 1, type: 'normal', weight: 120, reps: 10, completed: true },
+            { id: 'st-2', setNumber: 2, type: 'normal', weight: 140, reps: 8, completed: true },
+          ],
+        },
+      ],
+    };
+
+    const newerSession: WorkoutSession = {
+      id: 's-2',
+      name: 'Día 2',
+      startedAt: 5000,
+      endedAt: 6000,
+      exercises: [
+        {
+          id: 'le-2',
+          exerciseId: 'ex-prensa-45',
+          restSeconds: 120,
+          sets: [
+            { id: 'st-3', setNumber: 1, type: 'normal', weight: 130, reps: 10, completed: true },
+            { id: 'st-4', setNumber: 2, type: 'normal', weight: 130, reps: 10, completed: false },
+          ],
+        },
+      ],
+    };
+
+    await testDb.sessions.bulkPut([olderSession, newerSession]);
+
+    const prev = await getPreviousSetsForExercise('ex-prensa-45', testDb);
+    expect(prev).toHaveLength(1);
+    expect(prev[0]).toMatchObject({ weight: 130, reps: 10 });
+
+    const best = await getBestWeightForExercise('ex-prensa-45', undefined, testDb);
+    expect(best).toBe(140);
+  });
+
+  it('calcula correctamente el volumen total de una sesión', () => {
+    const session: WorkoutSession = {
+      id: 's-vol',
+      name: 'Volumen',
+      startedAt: 1000,
+      endedAt: 2000,
+      exercises: [
+        {
+          id: 'le-1',
+          exerciseId: 'ex-press-banca-barra',
+          restSeconds: 120,
+          sets: [
+            { id: '1', setNumber: 1, type: 'normal', weight: 60, reps: 10, completed: true }, // 600
+            { id: '2', setNumber: 2, type: 'normal', weight: 65, reps: 8, completed: true }, // 520
+            { id: '3', setNumber: 3, type: 'normal', weight: 70, reps: 6, completed: false }, // no cuenta
+          ],
+        },
+      ],
+    };
+    expect(calculateSessionVolume(session)).toBe(1120);
+  });
+
+  it('exporta e importa respaldos JSON sin pérdida de datos', async () => {
+    const json = await exportDatabaseBackup(testDb);
+    const freshDb = new KinetixDB(`ImportDB-${Math.random()}`);
+    const result = await importDatabaseBackup(json, freshDb);
+
+    expect(result.exercises).toBe(DEFAULT_EXERCISES.length);
+    expect(await freshDb.exercises.count()).toBe(DEFAULT_EXERCISES.length);
+  });
+});
