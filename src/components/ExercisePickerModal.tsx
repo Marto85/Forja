@@ -67,7 +67,13 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
       if (selectedZone !== 'all' && ex.zone !== selectedZone) return false;
       if (selectedSubzone !== 'all' && ex.primarySubzone !== selectedSubzone) return false;
       if (selectedEquipment !== 'all' && ex.equipment !== selectedEquipment) return false;
-      if (q && !ex.name.toLowerCase().includes(q)) return false;
+      if (
+        q &&
+        !ex.name.toLowerCase().includes(q) &&
+        !(ex.aliases ?? []).some((a) => a.toLowerCase().includes(q))
+      ) {
+        return false;
+      }
       return true;
     });
   }, [exercises, search, selectedZone, selectedSubzone, selectedEquipment]);

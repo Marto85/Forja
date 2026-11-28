@@ -37,9 +37,11 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
                 preserveAspectRatio="xMidYMid meet"
               />
               <g style={{ mixBlendMode: 'multiply' }}>
+                {/* Cuello / Trapecio / Cuerpo entero fallback */}
+                <ellipse cx="100" cy="40" rx="8" ry="5" fill={getColor(['cuerpo_entero', 'cardio'])} />
                 {/* Deltoides Anterior / Lateral */}
-                <ellipse cx="77" cy="54" rx="7" ry="8" fill={getColor(['deltoides_anterior', 'deltoides_lateral'])} />
-                <ellipse cx="123" cy="54" rx="7" ry="8" fill={getColor(['deltoides_anterior', 'deltoides_lateral'])} />
+                <ellipse cx="77" cy="54" rx="7" ry="8" fill={getColor(['deltoides_anterior', 'deltoides_lateral', 'manguito_rotador'])} />
+                <ellipse cx="123" cy="54" rx="7" ry="8" fill={getColor(['deltoides_anterior', 'deltoides_lateral', 'manguito_rotador'])} />
 
                 {/* Pecho Superior */}
                 <path d="M84 48 Q100 46 116 48 L114 55 Q100 53 86 55 Z" fill={getColor(['pecho_superior', 'pecho_medio'])} />
@@ -95,8 +97,8 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
               />
               <g style={{ mixBlendMode: 'multiply' }}>
                 {/* Deltoides Posterior y Lateral */}
-                <ellipse cx="77" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral'])} />
-                <ellipse cx="123" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral'])} />
+                <ellipse cx="77" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral', 'manguito_rotador'])} />
+                <ellipse cx="123" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral', 'manguito_rotador'])} />
 
                 {/* Espalda Alta y Trapecio */}
                 <path d="M88 42 L100 39 L112 42 L109 66 L100 71 L91 66 Z" fill={getColor(['espalda_alta'])} />

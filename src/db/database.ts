@@ -61,15 +61,18 @@ export async function seedDatabaseIfNeeded(database: KinetixDB = db): Promise<vo
   if (existing.length === 0) {
     await database.exercises.bulkPut(DEFAULT_EXERCISES);
   } else {
-    // Sincronizar mediaFolder en ejercicios precargados existentes sin pisar notas ni custom
+    // Sincronizar catálogo precargado (equipment unificado, aliases, trackingType, mediaFolder) sin pisar notas ni custom
     const existingMap = new Map(existing.map((e) => [e.id, e]));
     const toUpdate: Exercise[] = [];
     for (const def of DEFAULT_EXERCISES) {
       const cur = existingMap.get(def.id);
       if (!cur) {
         toUpdate.push(def);
-      } else if (def.mediaFolder && cur.mediaFolder !== def.mediaFolder) {
-        toUpdate.push({ ...cur, mediaFolder: def.mediaFolder });
+      } else {
+        toUpdate.push({
+          ...def,
+          pinnedNote: cur.pinnedNote,
+        });
       }
     }
     if (toUpdate.length > 0) {

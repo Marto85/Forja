@@ -27,8 +27,8 @@ export const MUSCLE_ZONES: MuscleZoneMeta[] = [
     label: 'Espalda',
     subzones: [
       { id: 'dorsales', label: 'Dorsales (Amplitud)', zone: 'espalda' },
-      { id: 'espalda_alta', label: 'Espalda Alta y Trapecio (Densidad)', zone: 'espalda' },
-      { id: 'lumbares', label: 'Lumbares / Erectores', zone: 'espalda' },
+      { id: 'espalda_alta', label: 'Espalda Superior y Trapecio', zone: 'espalda' },
+      { id: 'lumbares', label: 'Espalda Baja / Lumbares', zone: 'espalda' },
     ],
   },
   {
@@ -38,6 +38,7 @@ export const MUSCLE_ZONES: MuscleZoneMeta[] = [
       { id: 'deltoides_anterior', label: 'Deltoides Anterior', zone: 'hombros' },
       { id: 'deltoides_lateral', label: 'Deltoides Lateral', zone: 'hombros' },
       { id: 'deltoides_posterior', label: 'Deltoides Posterior', zone: 'hombros' },
+      { id: 'manguito_rotador', label: 'Manguito Rotador', zone: 'hombros' },
     ],
   },
   {
@@ -56,7 +57,7 @@ export const MUSCLE_ZONES: MuscleZoneMeta[] = [
       { id: 'cuadriceps', label: 'Cuádriceps', zone: 'piernas' },
       { id: 'isquiotibiales', label: 'Isquiotibiales', zone: 'piernas' },
       { id: 'gluteos', label: 'Glúteos', zone: 'piernas' },
-      { id: 'gemelos', label: 'Gemelos', zone: 'piernas' },
+      { id: 'gemelos', label: 'Pantorrillas / Gemelos', zone: 'piernas' },
       { id: 'aductores_abductores', label: 'Aductores y Abductores', zone: 'piernas' },
     ],
   },
@@ -64,23 +65,50 @@ export const MUSCLE_ZONES: MuscleZoneMeta[] = [
     id: 'core',
     label: 'Core / Abdomen',
     subzones: [
-      { id: 'abdominales', label: 'Recto Abdominal', zone: 'core' },
+      { id: 'abdominales', label: 'Abdominales', zone: 'core' },
       { id: 'oblicuos', label: 'Oblicuos', zone: 'core' },
       { id: 'estabilidad', label: 'Estabilidad / Zona Media', zone: 'core' },
+    ],
+  },
+  {
+    id: 'cardio',
+    label: 'Cardio y Cuerpo Entero',
+    subzones: [
+      { id: 'cardio', label: 'Cardio / Metabólico', zone: 'cardio' },
+      { id: 'cuerpo_entero', label: 'Cuerpo Entero / Potencia', zone: 'cardio' },
     ],
   },
 ];
 
 export const EQUIPMENT_OPTIONS: { id: EquipmentId; label: string }[] = [
-  { id: 'maquina', label: 'Máquina' },
-  { id: 'polea', label: 'Polea / Cable' },
-  { id: 'mancuernas', label: 'Mancuernas' },
   { id: 'barra', label: 'Barra' },
-  { id: 'bandas', label: 'Bandas Elásticas' },
-  { id: 'peso_corporal', label: 'Peso Corporal' },
-  { id: 'smith', label: 'Máquina Smith' },
-  { id: 'kettlebell', label: 'Kettlebell' },
+  { id: 'mancuerna', label: 'Mancuerna' },
+  { id: 'pesa_rusa', label: 'Pesa Rusa' },
+  { id: 'maquina', label: 'Máquina' },
+  { id: 'disco', label: 'Disco' },
+  { id: 'otro', label: 'Otro' },
 ];
+
+export function normalizeEquipment(raw: string): EquipmentId {
+  switch (raw) {
+    case 'barra':
+      return 'barra';
+    case 'mancuerna':
+    case 'mancuernas':
+      return 'mancuerna';
+    case 'pesa_rusa':
+    case 'kettlebell':
+      return 'pesa_rusa';
+    case 'maquina':
+    case 'polea':
+    case 'smith':
+      return 'maquina';
+    case 'disco':
+      return 'disco';
+    default:
+      return 'otro';
+  }
+}
 
 export const SUBZONE_LABEL_MAP: Record<MuscleSubzoneId, string> = MUSCLE_ZONES.reduce(
   (acc, zone) => {

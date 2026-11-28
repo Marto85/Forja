@@ -346,7 +346,13 @@ export function App() {
       if (libZone !== 'all' && ex.zone !== libZone) return false;
       if (libSubzone !== 'all' && ex.primarySubzone !== libSubzone) return false;
       if (libEquip !== 'all' && ex.equipment !== libEquip) return false;
-      if (q && !ex.name.toLowerCase().includes(q)) return false;
+      if (
+        q &&
+        !ex.name.toLowerCase().includes(q) &&
+        !(ex.aliases ?? []).some((a) => a.toLowerCase().includes(q))
+      ) {
+        return false;
+      }
       return true;
     });
   }, [exercises, libZone, libSubzone, libEquip, libSearch]);

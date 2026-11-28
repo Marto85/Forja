@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   KinetixDB,
   seedDatabaseIfNeeded,
@@ -9,7 +11,7 @@ import {
   importDatabaseBackup,
 } from '../db/database';
 import { DEFAULT_EXERCISES } from '../data/exercises';
-import { MUSCLE_ZONES } from '../data/muscleHierarchy';
+import { EQUIPMENT_OPTIONS, MUSCLE_ZONES } from '../data/muscleHierarchy';
 import type { WorkoutSession } from '../types/workout';
 
 describe('Kinetix Database & Catalog', () => {
@@ -124,5 +126,28 @@ describe('Kinetix Database & Catalog', () => {
 
     expect(result.exercises).toBe(DEFAULT_EXERCISES.length);
     expect(await freshDb.exercises.count()).toBe(DEFAULT_EXERCISES.length);
+  });
+
+  it('verifica integridad del catálogo: IDs únicos, 6 equipos, fotos WebP únicas existentes en disco', () => {
+    const ids = new Set<string>();
+    const folders = new Set<string>();
+    const validEquip = new Set(EQUIPMENT_OPTIONS.map((e) => e.id));
+
+    expect(DEFAULT_EXERCISES.length).toBeGreaterThanOrEqual(170);
+
+    for (const ex of DEFAULT_EXERCISES) {
+      expect(ids.has(ex.id)).toBe(false);
+      ids.add(ex.id);
+
+      expect(validEquip.has(ex.equipment)).toBe(true);
+      expect(ex.mediaFolder).toBeTruthy();
+      expect(folders.has(ex.mediaFolder!)).toBe(false);
+      folders.add(ex.mediaFolder!);
+
+      const dir = path.resolve('public/exercises', ex.mediaFolder!);
+      expect(fs.existsSync(path.join(dir, '0.webp'))).toBe(true);
+      expect(fs.existsSync(path.join(dir, '1.webp'))).toBe(true);
+      expect(fs.existsSync(path.join(dir, 'thumb.webp'))).toBe(true);
+    }
   });
 });

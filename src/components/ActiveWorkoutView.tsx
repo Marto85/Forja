@@ -372,14 +372,21 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   </div>
                 </div>
 
-                {/* Encabezados de tabla */}
-                <div className="grid grid-cols-[44px_1fr_76px_68px_44px] gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 px-1">
-                  <span className="text-center">Serie</span>
-                  <span className="text-center">Anterior</span>
-                  <span className="text-center">kg</span>
-                  <span className="text-center">Reps</span>
-                  <span className="text-center">Ok</span>
-                </div>
+                {/* Encabezados de tabla adaptados según tipo de medición */}
+                {(() => {
+                  const tType = meta?.trackingType ?? 'weight_reps';
+                  const col3 = tType === 'duration_distance' ? 'Min' : tType === 'time' ? 'Lastre' : 'kg';
+                  const col4 = tType === 'duration_distance' ? 'km' : tType === 'time' ? 'Seg' : 'Reps';
+                  return (
+                    <div className="grid grid-cols-[44px_1fr_76px_68px_44px] gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 px-1">
+                      <span className="text-center">Serie</span>
+                      <span className="text-center">Anterior</span>
+                      <span className="text-center">{col3}</span>
+                      <span className="text-center">{col4}</span>
+                      <span className="text-center">Ok</span>
+                    </div>
+                  );
+                })()}
 
                 {/* Filas de series (>= 44px de alto) */}
                 <div className="space-y-1.5">

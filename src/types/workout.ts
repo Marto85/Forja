@@ -4,7 +4,8 @@ export type MuscleZoneId =
   | 'hombros'
   | 'brazos'
   | 'piernas'
-  | 'core';
+  | 'core'
+  | 'cardio';
 
 export type MuscleSubzoneId =
   | 'pecho_medio'
@@ -16,6 +17,7 @@ export type MuscleSubzoneId =
   | 'deltoides_anterior'
   | 'deltoides_lateral'
   | 'deltoides_posterior'
+  | 'manguito_rotador'
   | 'biceps'
   | 'triceps'
   | 'antebrazos'
@@ -26,17 +28,19 @@ export type MuscleSubzoneId =
   | 'aductores_abductores'
   | 'abdominales'
   | 'oblicuos'
-  | 'estabilidad';
+  | 'estabilidad'
+  | 'cardio'
+  | 'cuerpo_entero';
 
 export type EquipmentId =
-  | 'maquina'
-  | 'polea'
-  | 'mancuernas'
   | 'barra'
-  | 'bandas'
-  | 'peso_corporal'
-  | 'smith'
-  | 'kettlebell';
+  | 'mancuerna'
+  | 'pesa_rusa'
+  | 'maquina'
+  | 'disco'
+  | 'otro';
+
+export type TrackingType = 'weight_reps' | 'time' | 'duration_distance';
 
 export type SetType = 'normal' | 'warmup' | 'dropset' | 'failure';
 
@@ -65,6 +69,10 @@ export interface Exercise {
   equipment: EquipmentId;
   pattern: MovementPattern;
   instructions: string[];
+  aliases?: string[];
+  trackingType?: TrackingType;
+  unilateral?: boolean;
+  isCompound?: boolean;
   mediaFolder?: string;
   pinnedNote?: string;
   isCustom?: boolean;

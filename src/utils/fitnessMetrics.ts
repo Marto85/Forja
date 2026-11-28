@@ -64,6 +64,7 @@ export function getWeeklyMuscleVolume(
     brazos: 0,
     piernas: 0,
     core: 0,
+    cardio: 0,
   };
 
   for (const session of sessions) {
