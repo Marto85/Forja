@@ -16,8 +16,8 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
   secondary = [],
 }) => {
   const getColor = (ids: MuscleSubzoneId[]) => {
-    if (ids.includes(primary)) return 'rgba(225, 29, 72, 0.72)'; // rojo carmesí
-    if (ids.some((id) => secondary.includes(id))) return 'rgba(249, 115, 22, 0.55)'; // naranja
+    if (ids.includes(primary)) return 'rgba(185, 28, 28, 0.72)'; // rojo muscular mate
+    if (ids.some((id) => secondary.includes(id))) return 'rgba(217, 119, 6, 0.52)'; // ámbar sobrio
     return 'transparent';
   };
 
@@ -137,11 +137,11 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
       {/* Leyenda */}
       <div className="flex items-center gap-4 text-xs text-zinc-400 mt-1">
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block" />
+          <span className="w-2.5 h-2.5 rounded-full bg-red-700 inline-block" />
           Primario
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-600 inline-block" />
           Secundario
         </span>
       </div>

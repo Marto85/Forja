@@ -239,7 +239,7 @@ export function App() {
         {!activeSession && (
           <header className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-rose-600/20 border border-rose-500/30 flex items-center justify-center text-rose-400">
+              <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
                 <Dumbbell className="w-5 h-5" />
               </div>
               <div>
@@ -273,7 +273,7 @@ export function App() {
             {/* PESTAÑA: ENTRENAR */}
             {activeTab === 'train' && (
               <>
-                <section className="rounded-2xl bg-gradient-to-br from-rose-600/25 via-zinc-900 to-zinc-900 border border-rose-500/30 p-4 space-y-3">
+                <section className="rounded-2xl bg-gradient-to-br from-blue-600/25 via-zinc-900 to-zinc-900 border border-blue-500/30 p-4 space-y-3">
                   <div>
                     <h2 className="text-base font-bold text-white">Entrenamiento Libre</h2>
                     <p className="text-xs text-zinc-300 mt-0.5">
@@ -283,7 +283,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={startFreeWorkout}
-                    className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-950/50 transition-colors"
+                    className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-950/50 transition-colors"
                   >
                     <Play className="w-4 h-4 fill-current" />
                     Iniciar Entrenamiento Libre
@@ -298,7 +298,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setEditingRoutine('new')}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-rose-500/50 text-rose-400 flex items-center gap-1"
+                      className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-blue-500/50 text-blue-400 flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Nueva Rutina
@@ -344,7 +344,7 @@ export function App() {
                                   type="button"
                                   onClick={() => handleDeleteRoutine(rt.id)}
                                   aria-label={`Eliminar ${rt.name}`}
-                                  className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-800"
+                                  className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -355,7 +355,7 @@ export function App() {
                               {zonesInRoutine.map((z) => (
                                 <span
                                   key={z}
-                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300"
+                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300"
                                 >
                                   {ZONE_LABEL_MAP[z!]}
                                 </span>
@@ -375,7 +375,7 @@ export function App() {
                             <button
                               type="button"
                               onClick={() => startRoutineWorkout(rt)}
-                              className="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                              className="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-blue-600 text-zinc-100 hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                             >
                               <Play className="w-3.5 h-3.5 fill-current" />
                               Entrenar esta Rutina
@@ -403,7 +403,7 @@ export function App() {
                   value={libSearch}
                   onChange={(e) => setLibSearch(e.target.value)}
                   placeholder="Buscar por nombre..."
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-rose-500"
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
                 />
 
                 {/* Zonas */}
@@ -415,7 +415,7 @@ export function App() {
                       setLibSubzone('all');
                     }}
                     className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-                      libZone === 'all' ? 'bg-rose-600 text-white' : 'bg-zinc-900 text-zinc-400'
+                      libZone === 'all' ? 'bg-blue-600 text-white' : 'bg-zinc-900 text-zinc-400'
                     }`}
                   >
                     Todas
@@ -429,7 +429,7 @@ export function App() {
                         setLibSubzone('all');
                       }}
                       className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-                        libZone === z.id ? 'bg-rose-600 text-white' : 'bg-zinc-900 text-zinc-400'
+                        libZone === z.id ? 'bg-blue-600 text-white' : 'bg-zinc-900 text-zinc-400'
                       }`}
                     >
                       {z.label}
@@ -456,7 +456,7 @@ export function App() {
                         onClick={() => setLibSubzone(sub.id)}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                           libSubzone === sub.id
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                            ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                             : 'bg-zinc-900 text-zinc-400'
                         }`}
                       >
@@ -498,7 +498,7 @@ export function App() {
                       key={ex.id}
                       type="button"
                       onClick={() => setInspectedExercise(ex)}
-                      className="w-full text-left rounded-xl bg-zinc-900/60 border border-zinc-800/80 hover:border-rose-500/40 p-2.5 flex items-center justify-between gap-3 transition-colors"
+                      className="w-full text-left rounded-xl bg-zinc-900/60 border border-zinc-800/80 hover:border-blue-500/40 p-2.5 flex items-center justify-between gap-3 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <ExerciseMedia exercise={ex} compact />
@@ -507,7 +507,7 @@ export function App() {
                             {ex.name}
                           </div>
                           <div className="text-xs text-zinc-400 mt-0.5">
-                            <span className="text-rose-400">
+                            <span className="text-blue-400">
                               {ZONE_LABEL_MAP[ex.zone]} · {SUBZONE_LABEL_MAP[ex.primarySubzone]}
                             </span>{' '}
                             · {EQUIPMENT_LABEL_MAP[ex.equipment]}
@@ -530,7 +530,7 @@ export function App() {
                     onClick={() => setHistorySubTab('sessions')}
                     className={`py-2 rounded-lg text-xs font-bold transition-colors ${
                       historySubTab === 'sessions'
-                        ? 'bg-rose-600 text-white'
+                        ? 'bg-blue-600 text-white'
                         : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -541,7 +541,7 @@ export function App() {
                     onClick={() => setHistorySubTab('progress')}
                     className={`py-2 rounded-lg text-xs font-bold transition-colors ${
                       historySubTab === 'progress'
-                        ? 'bg-rose-600 text-white'
+                        ? 'bg-blue-600 text-white'
                         : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -607,7 +607,7 @@ export function App() {
                                 type="button"
                                 onClick={() => handleDeleteSession(ss.id)}
                                 aria-label={`Eliminar entrenamiento ${ss.name}`}
-                                className="p-1 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-zinc-800"
+                                className="p-1 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-800"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -650,7 +650,7 @@ export function App() {
             {activeTab === 'settings' && (
               <section className="space-y-4">
                 <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800 p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
+                  <div className="flex items-center gap-2 text-blue-400 font-bold text-sm">
                     <Smartphone className="w-4 h-4" />
                     Instalar en iPhone sin App Store
                   </div>
@@ -703,7 +703,7 @@ export function App() {
               type="button"
               onClick={() => setActiveTab('train')}
               className={`flex flex-col items-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
-                activeTab === 'train' ? 'text-rose-400' : 'text-zinc-500 hover:text-zinc-300'
+                activeTab === 'train' ? 'text-blue-400' : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
               <Dumbbell className="w-5 h-5 mb-0.5" />
@@ -713,7 +713,7 @@ export function App() {
               type="button"
               onClick={() => setActiveTab('exercises')}
               className={`flex flex-col items-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
-                activeTab === 'exercises' ? 'text-rose-400' : 'text-zinc-500 hover:text-zinc-300'
+                activeTab === 'exercises' ? 'text-blue-400' : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
               <BookOpen className="w-5 h-5 mb-0.5" />
@@ -723,7 +723,7 @@ export function App() {
               type="button"
               onClick={() => setActiveTab('history')}
               className={`flex flex-col items-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
-                activeTab === 'history' ? 'text-rose-400' : 'text-zinc-500 hover:text-zinc-300'
+                activeTab === 'history' ? 'text-blue-400' : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
               <History className="w-5 h-5 mb-0.5" />
@@ -733,7 +733,7 @@ export function App() {
               type="button"
               onClick={() => setActiveTab('settings')}
               className={`flex flex-col items-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
-                activeTab === 'settings' ? 'text-rose-400' : 'text-zinc-500 hover:text-zinc-300'
+                activeTab === 'settings' ? 'text-blue-400' : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
               <Settings className="w-5 h-5 mb-0.5" />

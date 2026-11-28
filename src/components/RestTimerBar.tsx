@@ -56,9 +56,9 @@ export const RestTimerBar: React.FC<RestTimerBarProps> = ({
   const formatted = `${mins}:${secs.toString().padStart(2, '0')}`;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-md bg-zinc-900 border border-rose-500/40 shadow-xl shadow-black/60 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-md bg-zinc-900 border border-blue-500/40 shadow-xl shadow-black/60 rounded-2xl px-4 py-2.5 flex items-center justify-between">
       <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full bg-blue-500/15 text-blue-400 flex items-center justify-center">
           <Timer className="w-4 h-4 animate-pulse" />
         </div>
         <div>
@@ -100,7 +100,7 @@ export const RestTimerBar: React.FC<RestTimerBarProps> = ({
           type="button"
           onClick={onSkip}
           aria-label="Saltar descanso"
-          className="p-1.5 rounded-xl bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 ml-0.5"
+          className="p-1.5 rounded-xl bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 ml-0.5"
         >
           <X className="w-4 h-4" />
         </button>

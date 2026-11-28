@@ -8,7 +8,7 @@ interface PlateCalculatorModalProps {
 }
 
 const PLATE_COLORS: Record<number, string> = {
-  25: 'bg-rose-600 text-white h-16 w-4',
+  25: 'bg-blue-600 text-white h-16 w-4',
   20: 'bg-blue-600 text-white h-15 w-4',
   15: 'bg-amber-500 text-zinc-950 h-13 w-3.5',
   10: 'bg-emerald-600 text-white h-11 w-3.5',
@@ -43,7 +43,7 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-rose-400 font-bold text-base">
+          <div className="flex items-center gap-2 text-blue-400 font-bold text-base">
             <Disc className="w-5 h-5" />
             Calculadora de Discos
           </div>
@@ -67,7 +67,7 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
               min="0"
               value={targetWeight}
               onChange={(e) => setTargetWeight(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-base font-bold text-zinc-100 tabular-nums focus:outline-none focus:border-rose-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-base font-bold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
             />
           </div>
           <div>

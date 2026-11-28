@@ -53,7 +53,7 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
       <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800/80 p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-rose-400" />
+            <BarChart3 className="w-4 h-4 text-blue-400" />
             Volumen Semanal (últimos 7 días)
           </h3>
           <span className="text-[11px] text-zinc-400">Meta hipertrofia: 10–20</span>
@@ -72,7 +72,7 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
                       inOptimal
                         ? 'text-emerald-400'
                         : item.sets > 0
-                        ? 'text-rose-400'
+                        ? 'text-blue-400'
                         : 'text-zinc-500'
                     }`}
                   >
@@ -82,7 +82,7 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
                 <div className="h-2 rounded-full bg-zinc-800 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${
-                      inOptimal ? 'bg-emerald-500' : 'bg-rose-500'
+                      inOptimal ? 'bg-emerald-500' : 'bg-blue-500'
                     }`}
                     style={{ width: `${pct}%` }}
                   />
@@ -96,7 +96,7 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
       {/* Evolución por Ejercicio */}
       <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800/80 p-4 space-y-3">
         <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-rose-400" />
+          <TrendingUp className="w-4 h-4 text-blue-400" />
           Evolución de Fuerza (1RM Estimado)
         </h3>
 
@@ -130,7 +130,7 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
                   </div>
                   <div className="rounded-xl bg-zinc-950 border border-zinc-800/80 p-2.5">
                     <div className="text-[11px] text-zinc-400">1RM Estimado Máx</div>
-                    <div className="text-base font-bold text-rose-400 tabular-nums">
+                    <div className="text-base font-bold text-blue-400 tabular-nums">
                       {max1RM} kg
                     </div>
                   </div>
@@ -151,7 +151,7 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
                             {pt.maxWeight}
                           </span>
                           <div
-                            className="w-full max-w-[28px] rounded-t-md bg-gradient-to-t from-rose-600 to-rose-400"
+                            className="w-full max-w-[28px] rounded-t-md bg-gradient-to-t from-blue-600 to-blue-400"
                             style={{ height: `${heightPct}%` }}
                             title={`${pt.maxWeight} kg (1RM est: ${pt.est1RM} kg)`}
                           />

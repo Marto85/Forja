@@ -98,7 +98,7 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej: Pecho + Espalda o Piernas Día A"
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-rose-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-blue-500"
               />
             </div>
 
@@ -111,7 +111,7 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Ej: Enfoque en hipertrofia, 2 veces por semana"
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-rose-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-blue-500"
               />
             </div>
           </div>
@@ -124,7 +124,7 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
               <button
                 type="button"
                 onClick={handleAddExercise}
-                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 flex items-center gap-1"
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Agregar ejercicio
@@ -175,7 +175,7 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
-                            className="p-1 text-zinc-500 hover:text-rose-400"
+                            className="p-1 text-zinc-500 hover:text-red-400"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -231,7 +231,7 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
           <button
             type="submit"
             disabled={!name.trim() || items.length === 0}
-            className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-sm flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white font-bold text-sm flex items-center justify-center gap-2"
           >
             <Check className="w-4 h-4" />
             Guardar Rutina

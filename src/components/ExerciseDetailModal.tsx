@@ -38,7 +38,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400">
                 {ZONE_LABEL_MAP[exercise.zone]} · {SUBZONE_LABEL_MAP[exercise.primarySubzone]}
               </span>
               <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 flex items-center gap-1">
@@ -91,7 +91,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                   key={idx}
                   className="text-sm text-zinc-300 bg-zinc-900/50 border border-zinc-800/60 rounded-lg px-3 py-2 flex gap-2.5"
                 >
-                  <span className="text-rose-400 font-bold text-xs mt-0.5">{idx + 1}.</span>
+                  <span className="text-blue-400 font-bold text-xs mt-0.5">{idx + 1}.</span>
                   <span>{step}</span>
                 </li>
               ))}
@@ -110,11 +110,11 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Ej: Asiento en punto 4, agarre neutro..."
-              className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-rose-500"
+              className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500"
             />
             <button
               onClick={handleSave}
-              className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center gap-1.5 transition-colors"
             >
               {savedFeedback ? (
                 <>

@@ -1,0 +1,5 @@
+Kinetix (Kinextix) — Avisos y Licencias de Terceros
+
+Las fotografías de demostración de ejercicios ubicadas en `public/exercises/` provienen del proyecto abierto `free-exercise-db` (https://github.com/yuhonas/free-exercise-db), distribuido bajo licencia de dominio público (Unlicense).
+
+El código fuente de la aplicación Kinetix utiliza bibliotecas de código abierto (React, Vite, Dexie, Tailwind CSS, Lucide Icons, Workbox).

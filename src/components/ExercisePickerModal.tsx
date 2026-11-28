@@ -138,7 +138,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
           <button
             type="button"
             onClick={() => setShowCustomForm(!showCustomForm)}
-            className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 flex items-center gap-1"
+            className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             {showCustomForm ? 'Ver lista' : 'Crear'}
@@ -156,7 +156,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="Ej: Prensa Hack en Máquina"
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-rose-500"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-blue-500"
               />
             </div>
 
@@ -213,7 +213,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
 
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm flex items-center justify-center gap-2"
             >
               <Check className="w-4 h-4" />
               Guardar y Seleccionar
@@ -230,7 +230,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar ejercicio (ej. press, polea, sentadilla)..."
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-rose-500"
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -241,7 +241,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   onClick={() => handleZoneChange('all')}
                   className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                     selectedZone === 'all'
-                      ? 'bg-rose-600 text-white'
+                      ? 'bg-blue-600 text-white'
                       : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -254,7 +254,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                     onClick={() => handleZoneChange(zone.id)}
                     className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                       selectedZone === zone.id
-                        ? 'bg-rose-600 text-white'
+                        ? 'bg-blue-600 text-white'
                         : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -284,7 +284,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                       onClick={() => setSelectedSubzone(sub.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                         selectedSubzone === sub.id
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                           : 'bg-zinc-900/70 text-zinc-400'
                       }`}
                     >
@@ -338,7 +338,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                       key={ex.id}
                       className={`flex items-center justify-between gap-2.5 py-2.5 px-2.5 rounded-xl transition-colors ${
                         isSelected
-                          ? 'bg-rose-500/15 border-l-4 border-l-rose-500'
+                          ? 'bg-blue-500/15 border-l-4 border-l-blue-500'
                           : 'hover:bg-zinc-900/50 border-l-4 border-l-transparent'
                       }`}
                     >
@@ -353,7 +353,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                             {ex.name}
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                            <span className="text-[11px] text-rose-400 font-medium">
+                            <span className="text-[11px] text-blue-400 font-medium">
                               {ZONE_LABEL_MAP[ex.zone]} · {SUBZONE_LABEL_MAP[ex.primarySubzone]}
                             </span>
                             <span className="text-[11px] text-zinc-500 flex items-center gap-0.5">
@@ -368,7 +368,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                         type="button"
                         onClick={() => onInspectExercise(ex)}
                         aria-label={`Ver técnica y músculos de ${ex.name}`}
-                        className="p-2 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-800/70 shrink-0"
+                        className="p-2 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800/70 shrink-0"
                       >
                         <Info className="w-4 h-4" />
                       </button>
@@ -384,7 +384,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmMultiple}
-                  className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-950/50"
+                  className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-950/50"
                 >
                   <Check className="w-4 h-4" />
                   Agregar {selectedIds.length}{' '}
