@@ -5,6 +5,7 @@ import { db } from '../db/database';
 
 describe('Kinetix App Integration', () => {
   beforeEach(async () => {
+    localStorage.clear();
     await db.exercises.clear();
     await db.routines.clear();
     await db.sessions.clear();
@@ -110,6 +111,39 @@ describe('Kinetix App Integration', () => {
 
     await waitFor(() => {
       expect(screen.getByText('80 × 8')).toBeInTheDocument();
+    });
+  });
+
+  it('persiste la sesión activa al recargar y pide confirmación antes de cancelar', async () => {
+    const { unmount } = render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Iniciar Entrenamiento Libre')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('Iniciar Entrenamiento Libre'));
+    fireEvent.click(screen.getByText('Agregar Ejercicio'));
+    await waitFor(() => {
+      expect(screen.getByText('Press de Banca Plano con Barra')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText('Press de Banca Plano con Barra'));
+    fireEvent.click(screen.getByRole('button', { name: /Agregar 1 ejercicio/i }));
+
+    // Simular cierre/recarga de Safari
+    unmount();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Press de Banca Plano con Barra')).toBeInTheDocument();
+    });
+
+    // Intentar cancelar pide confirmación
+    fireEvent.click(screen.getByLabelText('Cancelar entrenamiento'));
+    expect(screen.getByText('¿Cancelar entrenamiento?')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Sí, cancelar'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Iniciar Entrenamiento Libre')).toBeInTheDocument();
     });
   });
 });

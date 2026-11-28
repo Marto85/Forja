@@ -35,6 +35,9 @@ import { ExercisePickerModal } from './components/ExercisePickerModal';
 import { RoutineBuilderModal } from './components/RoutineBuilderModal';
 import { ExerciseMedia } from './components/ExerciseMedia';
 import { ProgressDashboard } from './components/ProgressDashboard';
+import { ConfirmModal } from './components/ConfirmModal';
+
+const ACTIVE_SESSION_STORAGE_KEY = 'kinetix_active_session_v1';
 
 type TabId = 'train' | 'exercises' | 'history' | 'settings';
 
@@ -45,8 +48,34 @@ export function App() {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
 
-  // Sesión activa
-  const [activeSession, setActiveSession] = useState<WorkoutSession | null>(null);
+  // Sesión activa (restaurada automáticamente si se recarga Safari/navegador)
+  const [activeSession, setActiveSession] = useState<WorkoutSession | null>(() => {
+    try {
+      const raw = localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as WorkoutSession) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (activeSession) {
+        localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(activeSession));
+      } else {
+        localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignorar si storage está lleno o bloqueado
+    }
+  }, [activeSession]);
+
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+  } | null>(null);
 
   // Modales
   const [inspectedExercise, setInspectedExercise] = useState<Exercise | null>(null);
@@ -170,14 +199,46 @@ export function App() {
     await loadAll();
   };
 
-  const handleDeleteRoutine = async (routineId: string) => {
-    await db.routines.delete(routineId);
-    await loadAll();
+  const handleDeleteRoutine = (routine: Routine) => {
+    setPendingConfirm({
+      title: '¿Eliminar rutina?',
+      message: `Se eliminará "${routine.name}". Tu historial de entrenamientos previos no se verá afectado.`,
+      confirmLabel: 'Eliminar',
+      onConfirm: async () => {
+        await db.routines.delete(routine.id);
+        setPendingConfirm(null);
+        await loadAll();
+      },
+    });
   };
 
-  const handleDeleteSession = async (sessionId: string) => {
-    await db.sessions.delete(sessionId);
-    await loadAll();
+  const handleDeleteSession = (session: WorkoutSession) => {
+    setPendingConfirm({
+      title: '¿Eliminar entrenamiento?',
+      message: `Se borrará "${session.name}" del historial y de tus estadísticas de volumen.`,
+      confirmLabel: 'Eliminar',
+      onConfirm: async () => {
+        await db.sessions.delete(session.id);
+        setPendingConfirm(null);
+        await loadAll();
+      },
+    });
+  };
+
+  const handleRequestCancelActiveSession = () => {
+    if (!activeSession || activeSession.exercises.length === 0) {
+      setActiveSession(null);
+      return;
+    }
+    setPendingConfirm({
+      title: '¿Cancelar entrenamiento?',
+      message: 'Se perderán las series registradas en esta sesión que todavía no finalizaste.',
+      confirmLabel: 'Sí, cancelar',
+      onConfirm: () => {
+        setActiveSession(null);
+        setPendingConfirm(null);
+      },
+    });
   };
 
   const handleExportBackup = async () => {
@@ -259,7 +320,7 @@ export function App() {
             exercisesMap={exercisesMap}
             onUpdateSession={setActiveSession}
             onFinishSession={handleFinishSession}
-            onCancelSession={() => setActiveSession(null)}
+            onCancelSession={handleRequestCancelActiveSession}
             onOpenExercisePicker={() =>
               setPickerCallback(() => (selected: Exercise[]) => {
                 handleAddExercisesToActiveSession(selected);
@@ -342,7 +403,7 @@ export function App() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleDeleteRoutine(rt.id)}
+                                  onClick={() => handleDeleteRoutine(rt)}
                                   aria-label={`Eliminar ${rt.name}`}
                                   className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800"
                                 >
@@ -605,7 +666,7 @@ export function App() {
                               </div>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteSession(ss.id)}
+                                onClick={() => handleDeleteSession(ss)}
                                 aria-label={`Eliminar entrenamiento ${ss.name}`}
                                 className="p-1 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-800"
                               >
@@ -771,6 +832,16 @@ export function App() {
             exercise={inspectedExercise}
             onClose={() => setInspectedExercise(null)}
             onSaveNote={handleSaveExerciseNote}
+          />
+        )}
+
+        {pendingConfirm && (
+          <ConfirmModal
+            title={pendingConfirm.title}
+            message={pendingConfirm.message}
+            confirmLabel={pendingConfirm.confirmLabel}
+            onConfirm={pendingConfirm.onConfirm}
+            onCancel={() => setPendingConfirm(null)}
           />
         )}
       </div>
