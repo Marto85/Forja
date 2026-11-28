@@ -94,6 +94,11 @@ describe('Kinetix App Integration', () => {
     fireEvent.click(screen.getByLabelText('Completar serie 1'));
     fireEvent.click(screen.getByText('Finalizar'));
 
+    await waitFor(() => {
+      expect(screen.getByText('¡Entrenamiento Completado!')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText('Ver en Historial'));
+
     // Verifica que pasó al historial
     await waitFor(() => {
       expect(screen.getByText(/Historial de Entrenamientos \(1\)/i)).toBeInTheDocument();

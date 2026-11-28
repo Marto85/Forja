@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, X, Check, ArrowUp, ArrowDown } from 'lucide-react';
 import type { Exercise, Routine, RoutineExerciseItem } from '../types/workout';
 import { ZONE_LABEL_MAP, EQUIPMENT_LABEL_MAP } from '../data/muscleHierarchy';
@@ -21,6 +21,14 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
   const [name, setName] = useState(initialRoutine?.name ?? '');
   const [description, setDescription] = useState(initialRoutine?.description ?? '');
   const [items, setItems] = useState<RoutineExerciseItem[]>(initialRoutine?.items ?? []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const handleAddExercise = () => {
     onOpenPicker((selectedExercises) => {
@@ -69,6 +77,9 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
   return (
     <div className="fixed inset-0 z-30 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
       <form
+        role="dialog"
+        aria-modal="true"
+        aria-label={initialRoutine ? 'Editar Rutina' : 'Nueva Rutina'}
         onSubmit={handleSubmit}
         className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl h-[88vh] flex flex-col"
       >

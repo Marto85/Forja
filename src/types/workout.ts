@@ -119,3 +119,11 @@ export interface PreviousSetData {
   reps: number | null;
   date: number;
 }
+
+export interface AppSettings {
+  defaultRestSeconds: number;
+  soundEnabled: boolean;
+  defaultBarWeight: number;
+  lastBackupAt?: string;
+}
+

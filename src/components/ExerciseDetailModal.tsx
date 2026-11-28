@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Save, CheckCircle2, Dumbbell } from 'lucide-react';
 import type { Exercise } from '../types/workout';
 import { EQUIPMENT_LABEL_MAP, SUBZONE_LABEL_MAP, ZONE_LABEL_MAP } from '../data/muscleHierarchy';
@@ -19,6 +19,14 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
   const [note, setNote] = useState(exercise.pinnedNote ?? '');
   const [savedFeedback, setSavedFeedback] = useState(false);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const handleSave = async () => {
     await onSaveNote(exercise.id, note.trim());
     setSavedFeedback(true);
@@ -31,6 +39,9 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={exercise.name}
         className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto p-5 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >

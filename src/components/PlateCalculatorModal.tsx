@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Disc } from 'lucide-react';
 import { calculatePlatesPerSide } from '../utils/fitnessMetrics';
 
 interface PlateCalculatorModalProps {
   initialWeight?: number;
+  defaultBarWeight?: number;
   onClose: () => void;
 }
 
@@ -26,10 +27,19 @@ const BAR_OPTIONS = [
 
 export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
   initialWeight = 60,
+  defaultBarWeight = 20,
   onClose,
 }) => {
   const [targetWeight, setTargetWeight] = useState(initialWeight > 0 ? initialWeight : 60);
-  const [barWeight, setBarWeight] = useState(20);
+  const [barWeight, setBarWeight] = useState(defaultBarWeight);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const { plates, perSide, achievableWeight } = calculatePlatesPerSide(targetWeight, barWeight);
 
@@ -39,6 +49,9 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Calculadora de Discos"
         className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl p-5 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >

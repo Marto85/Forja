@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Plus, Info, Check, Dumbbell } from 'lucide-react';
 import type { EquipmentId, Exercise, MuscleSubzoneId, MuscleZoneId } from '../types/workout';
 import {
@@ -42,6 +42,14 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   const [customZone, setCustomZone] = useState<MuscleZoneId>('piernas');
   const [customSubzone, setCustomSubzone] = useState<MuscleSubzoneId>('cuadriceps');
   const [customEquipment, setCustomEquipment] = useState<EquipmentId>('maquina');
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const activeZoneMeta = useMemo(
     () => MUSCLE_ZONES.find((z) => z.id === selectedZone),
@@ -124,13 +132,18 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
-      <div className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl h-[90vh] flex flex-col">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl h-[90vh] flex flex-col"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
           <button
             type="button"
             onClick={onClose}
-            className="text-sm font-medium text-zinc-400 hover:text-zinc-100"
+            className="min-h-[44px] px-2 text-sm font-medium text-zinc-400 hover:text-zinc-100"
           >
             Cancelar
           </button>
@@ -138,7 +151,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
           <button
             type="button"
             onClick={() => setShowCustomForm(!showCustomForm)}
-            className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 flex items-center gap-1"
+            className="min-h-[44px] text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             {showCustomForm ? 'Ver lista' : 'Crear'}
@@ -349,14 +362,14 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                       >
                         <ExerciseMedia exercise={ex} compact />
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-semibold text-zinc-100 leading-snug truncate">
+                          <div className="text-sm font-semibold text-zinc-100 leading-snug line-clamp-2">
                             {ex.name}
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5 mt-1">
                             <span className="text-[11px] text-blue-400 font-medium">
                               {ZONE_LABEL_MAP[ex.zone]} · {SUBZONE_LABEL_MAP[ex.primarySubzone]}
                             </span>
-                            <span className="text-[11px] text-zinc-500 flex items-center gap-0.5">
+                            <span className="text-[11px] text-zinc-400 flex items-center gap-0.5">
                               <Dumbbell className="w-3 h-3" />
                               {EQUIPMENT_LABEL_MAP[ex.equipment]}
                             </span>
@@ -368,7 +381,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                         type="button"
                         onClick={() => onInspectExercise(ex)}
                         aria-label={`Ver técnica y músculos de ${ex.name}`}
-                        className="p-2 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800/70 shrink-0"
+                        className="min-w-[44px] min-h-[44px] rounded-xl text-zinc-400 hover:text-blue-400 hover:bg-zinc-800/70 flex items-center justify-center shrink-0"
                       >
                         <Info className="w-4 h-4" />
                       </button>

@@ -173,17 +173,31 @@ export async function importDatabaseBackup(
   database: KinetixDB = db
 ): Promise<{ exercises: number; routines: number; sessions: number }> {
   const parsed = JSON.parse(jsonText) as {
+    version?: number;
     exercises?: Exercise[];
     routines?: Routine[];
     sessions?: WorkoutSession[];
   };
-  if (!parsed || typeof parsed !== 'object') {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Archivo de respaldo inválido.');
   }
+  if (!('exercises' in parsed) && !('routines' in parsed) && !('sessions' in parsed)) {
+    throw new Error('El archivo no contiene datos válidos de Kinetix.');
+  }
 
-  const exercises = Array.isArray(parsed.exercises) ? parsed.exercises : [];
-  const routines = Array.isArray(parsed.routines) ? parsed.routines : [];
-  const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+  const exercises = Array.isArray(parsed.exercises)
+    ? parsed.exercises.filter((e) => e && typeof e.id === 'string' && typeof e.name === 'string')
+    : [];
+  const routines = Array.isArray(parsed.routines)
+    ? parsed.routines.filter((r) => r && typeof r.id === 'string' && Array.isArray(r.items))
+    : [];
+  const sessions = Array.isArray(parsed.sessions)
+    ? parsed.sessions.filter((s) => s && typeof s.id === 'string' && Array.isArray(s.exercises))
+    : [];
+
+  if (exercises.length === 0 && routines.length === 0 && sessions.length === 0) {
+    throw new Error('No se encontraron registros válidos para importar.');
+  }
 
   await database.transaction('rw', database.exercises, database.routines, database.sessions, async () => {
     if (exercises.length > 0) await database.exercises.bulkPut(exercises);

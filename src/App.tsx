@@ -14,7 +14,7 @@ import {
   Trophy,
   Calendar,
 } from 'lucide-react';
-import type { Exercise, LoggedExercise, Routine, WorkoutSession } from './types/workout';
+import type { AppSettings, Exercise, LoggedExercise, Routine, WorkoutSession } from './types/workout';
 import {
   calculateSessionVolume,
   db,
@@ -36,8 +36,60 @@ import { RoutineBuilderModal } from './components/RoutineBuilderModal';
 import { ExerciseMedia } from './components/ExerciseMedia';
 import { ProgressDashboard } from './components/ProgressDashboard';
 import { ConfirmModal } from './components/ConfirmModal';
+import { WorkoutSummaryModal } from './components/WorkoutSummaryModal';
 
 const ACTIVE_SESSION_STORAGE_KEY = 'kinetix_active_session_v1';
+const SETTINGS_STORAGE_KEY = 'kinetix_settings_v1';
+
+const DEFAULT_SETTINGS: AppSettings = {
+  defaultRestSeconds: 90,
+  soundEnabled: true,
+  defaultBarWeight: 20,
+};
+
+function loadValidatedActiveSession(): WorkoutSession | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    // Soporta formato versionado { version: 1, session } o legado directo
+    const candidate =
+      parsed && typeof parsed === 'object' && 'version' in parsed && 'session' in parsed
+        ? (parsed as { version: number; session: unknown }).session
+        : parsed;
+
+    if (
+      candidate &&
+      typeof candidate === 'object' &&
+      typeof (candidate as WorkoutSession).id === 'string' &&
+      typeof (candidate as WorkoutSession).startedAt === 'number' &&
+      Array.isArray((candidate as WorkoutSession).exercises)
+    ) {
+      return candidate as WorkoutSession;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function loadAppSettings(): AppSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    return {
+      defaultRestSeconds:
+        typeof parsed.defaultRestSeconds === 'number' ? parsed.defaultRestSeconds : 90,
+      soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+      defaultBarWeight:
+        typeof parsed.defaultBarWeight === 'number' ? parsed.defaultBarWeight : 20,
+      lastBackupAt: typeof parsed.lastBackupAt === 'string' ? parsed.lastBackupAt : undefined,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
 
 type TabId = 'train' | 'exercises' | 'history' | 'settings';
 
@@ -48,20 +100,26 @@ export function App() {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
 
-  // Sesión activa (restaurada automáticamente si se recarga Safari/navegador)
-  const [activeSession, setActiveSession] = useState<WorkoutSession | null>(() => {
-    try {
-      const raw = localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as WorkoutSession) : null;
-    } catch {
-      return null;
-    }
-  });
+  // Sesión activa (validada y versionada en localStorage)
+  const [activeSession, setActiveSession] = useState<WorkoutSession | null>(loadValidatedActiveSession);
+  const [settings, setSettings] = useState<AppSettings>(loadAppSettings);
+  const [completedSummary, setCompletedSummary] = useState<WorkoutSession | null>(null);
+
+  const isStandalone = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia?.('(display-mode: standalone)')?.matches === true ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true
+    );
+  }, []);
 
   useEffect(() => {
     try {
       if (activeSession) {
-        localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(activeSession));
+        localStorage.setItem(
+          ACTIVE_SESSION_STORAGE_KEY,
+          JSON.stringify({ version: 1, session: activeSession })
+        );
       } else {
         localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
       }
@@ -69,6 +127,14 @@ export function App() {
       // Ignorar si storage está lleno o bloqueado
     }
   }, [activeSession]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+      // Ignorar errores de storage
+    }
+  }, [settings]);
 
   const [pendingConfirm, setPendingConfirm] = useState<{
     title: string;
@@ -105,6 +171,9 @@ export function App() {
 
   useEffect(() => {
     loadAll();
+    if ('storage' in navigator && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(() => {});
+    }
   }, []);
 
   const exercisesMap = useMemo(() => {
@@ -154,7 +223,7 @@ export function App() {
     const newItems: LoggedExercise[] = selected.map((exercise, idx) => ({
       id: `le-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       exerciseId: exercise.id,
-      restSeconds: 90,
+      restSeconds: settings.defaultRestSeconds,
       sets: [
         {
           id: `set-${now}-${idx}-1`,
@@ -176,7 +245,7 @@ export function App() {
     await db.sessions.put(finalSession);
     setActiveSession(null);
     await loadAll();
-    setActiveTab('history');
+    setCompletedSummary(finalSession);
   };
 
   const handleSaveExerciseNote = async (exerciseId: string, note: string) => {
@@ -250,6 +319,8 @@ export function App() {
     a.download = `kinetix-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    const nowIso = new Date().toISOString();
+    setSettings((prev) => ({ ...prev, lastBackupAt: nowIso }));
     setBackupMessage('Respaldo descargado correctamente.');
   };
 
@@ -318,6 +389,10 @@ export function App() {
           <ActiveWorkoutView
             session={activeSession}
             exercisesMap={exercisesMap}
+            settings={settings}
+            onToggleSound={() =>
+              setSettings((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
+            }
             onUpdateSession={setActiveSession}
             onFinishSession={handleFinishSession}
             onCancelSession={handleRequestCancelActiveSession}
@@ -397,7 +472,7 @@ export function App() {
                                   type="button"
                                   onClick={() => setEditingRoutine(rt)}
                                   aria-label={`Editar ${rt.name}`}
-                                  className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                                  className="min-w-[44px] min-h-[44px] rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 flex items-center justify-center"
                                 >
                                   <Pencil className="w-4 h-4" />
                                 </button>
@@ -405,7 +480,7 @@ export function App() {
                                   type="button"
                                   onClick={() => handleDeleteRoutine(rt)}
                                   aria-label={`Eliminar ${rt.name}`}
-                                  className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800"
+                                  className="min-w-[44px] min-h-[44px] rounded-xl text-zinc-400 hover:text-red-400 hover:bg-zinc-800 flex items-center justify-center"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -421,7 +496,7 @@ export function App() {
                                   {ZONE_LABEL_MAP[z!]}
                                 </span>
                               ))}
-                              <span className="text-[11px] text-zinc-500 px-1.5 py-0.5">
+                              <span className="text-[11px] text-zinc-400 px-1.5 py-0.5">
                                 {rt.items.length} ejercicios
                               </span>
                             </div>
@@ -436,7 +511,7 @@ export function App() {
                             <button
                               type="button"
                               onClick={() => startRoutineWorkout(rt)}
-                              className="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-blue-600 text-zinc-100 hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                              className="w-full min-h-[44px] py-2.5 rounded-xl bg-zinc-800 hover:bg-blue-600 text-zinc-100 hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                             >
                               <Play className="w-3.5 h-3.5 fill-current" />
                               Entrenar esta Rutina
@@ -564,7 +639,7 @@ export function App() {
                       <div className="flex items-center gap-3 min-w-0">
                         <ExerciseMedia exercise={ex} compact />
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-zinc-100 truncate">
+                          <div className="text-sm font-semibold text-zinc-100 leading-snug line-clamp-2">
                             {ex.name}
                           </div>
                           <div className="text-xs text-zinc-400 mt-0.5">
@@ -575,7 +650,7 @@ export function App() {
                           </div>
                         </div>
                       </div>
-                      <span className="text-[11px] text-zinc-500 shrink-0">Ver →</span>
+                      <span className="text-[11px] text-zinc-400 shrink-0">Ver →</span>
                     </button>
                   ))}
                 </div>
@@ -668,9 +743,9 @@ export function App() {
                                 type="button"
                                 onClick={() => handleDeleteSession(ss)}
                                 aria-label={`Eliminar entrenamiento ${ss.name}`}
-                                className="p-1 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-800"
+                                className="min-w-[44px] min-h-[44px] rounded-xl text-zinc-400 hover:text-red-400 hover:bg-zinc-800 flex items-center justify-center"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
@@ -707,37 +782,123 @@ export function App() {
               </section>
             )}
 
-            {/* PESTAÑA: AJUSTES / IPHONE */}
+            {/* PESTAÑA: DATOS Y AJUSTES */}
             {activeTab === 'settings' && (
               <section className="space-y-4">
-                <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800 p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-blue-400 font-bold text-sm">
-                    <Smartphone className="w-4 h-4" />
-                    Instalar en iPhone sin App Store
+                {!isStandalone && (
+                  <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800 p-4 space-y-2.5">
+                    <div className="flex items-center gap-2 text-blue-400 font-bold text-sm">
+                      <Smartphone className="w-4 h-4" />
+                      Instalar en iPhone sin App Store
+                    </div>
+                    <ol className="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside">
+                      <li>Abrí la URL de Kinetix desde <strong>Safari</strong> en tu iPhone.</li>
+                      <li>Tocá el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
+                      <li>Elegí <strong>&quot;Agregar a pantalla de inicio&quot;</strong> y confirmá.</li>
+                      <li>¡Listo! Se abre en pantalla completa y funciona sin internet en el gym.</li>
+                    </ol>
                   </div>
-                  <ol className="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside">
-                    <li>Abrí la URL de Kinetix desde <strong>Safari</strong> en tu iPhone.</li>
-                    <li>Tocá el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
-                    <li>Elegí <strong>&quot;Agregar a pantalla de inicio&quot;</strong> y confirmá.</li>
-                    <li>¡Listo! Se abre en pantalla completa y funciona sin internet en el gym.</li>
-                  </ol>
+                )}
+
+                {/* Ajustes de Entrenamiento */}
+                <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800 p-4 space-y-3.5">
+                  <h3 className="text-sm font-bold text-zinc-100">Preferencias de Entrenamiento</h3>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold text-zinc-200">Descanso por defecto</div>
+                      <div className="text-[11px] text-zinc-400">Al completar cada serie</div>
+                    </div>
+                    <select
+                      aria-label="Descanso por defecto"
+                      value={settings.defaultRestSeconds}
+                      onChange={(e) =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          defaultRestSeconds: Number(e.target.value),
+                        }))
+                      }
+                      className="min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3 text-xs font-semibold text-zinc-100"
+                    >
+                      {[60, 90, 120, 150, 180].map((sec) => (
+                        <option key={sec} value={sec}>
+                          {sec} seg
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold text-zinc-200">Sonido del temporizador</div>
+                      <div className="text-[11px] text-zinc-400">Aviso al terminar el descanso</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSettings((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
+                      }
+                      className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
+                        settings.soundEnabled
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-zinc-800 text-zinc-400'
+                      }`}
+                    >
+                      {settings.soundEnabled ? 'Activado' : 'Silenciado'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold text-zinc-200">Barra por defecto</div>
+                      <div className="text-[11px] text-zinc-400">Para calculadora de discos</div>
+                    </div>
+                    <select
+                      aria-label="Barra por defecto"
+                      value={settings.defaultBarWeight}
+                      onChange={(e) =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          defaultBarWeight: Number(e.target.value),
+                        }))
+                      }
+                      className="min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3 text-xs font-semibold text-zinc-100"
+                    >
+                      <option value={20}>Olímpica (20 kg)</option>
+                      <option value={15}>Femenina / Z (15 kg)</option>
+                      <option value={10}>Corta (10 kg)</option>
+                      <option value={0}>Sin barra (0 kg)</option>
+                    </select>
+                  </div>
                 </div>
 
+                {/* Respaldo JSON */}
                 <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800 p-4 space-y-3">
-                  <h3 className="text-sm font-bold text-zinc-100">Respaldo de Datos (JSON)</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-zinc-100">Respaldo de Datos (JSON)</h3>
+                    {settings.lastBackupAt && (
+                      <span className="text-[11px] text-zinc-400">
+                        Último:{' '}
+                        {new Date(settings.lastBackupAt).toLocaleDateString('es-AR', {
+                          day: '2-digit',
+                          month: '2-digit',
+                        })}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-zinc-400">
-                    Tus rutinas, ejercicios y marcas se guardan localmente en tu teléfono. Exportá un respaldo periódico para no perder tu progreso si cambiás de celular o limpiás Safari.
+                    Tus rutinas, ejercicios y marcas se guardan localmente en tu teléfono. Exportá un respaldo periódico para no perder tu progreso.
                   </p>
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={handleExportBackup}
-                      className="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 flex items-center justify-center gap-1.5"
+                      className="min-h-[44px] py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 flex items-center justify-center gap-1.5"
                     >
                       <Download className="w-4 h-4" />
                       Exportar JSON
                     </button>
-                    <label className="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 flex items-center justify-center gap-1.5 cursor-pointer">
+                    <label className="min-h-[44px] py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 flex items-center justify-center gap-1.5 cursor-pointer">
                       <Upload className="w-4 h-4" />
                       Importar JSON
                       <input
@@ -794,11 +955,11 @@ export function App() {
               type="button"
               onClick={() => setActiveTab('settings')}
               className={`flex flex-col items-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
-                activeTab === 'settings' ? 'text-blue-400' : 'text-zinc-500 hover:text-zinc-300'
+                activeTab === 'settings' ? 'text-blue-400' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Settings className="w-5 h-5 mb-0.5" />
-              iPhone / Datos
+              Datos
             </button>
           </nav>
         )}
@@ -842,6 +1003,16 @@ export function App() {
             confirmLabel={pendingConfirm.confirmLabel}
             onConfirm={pendingConfirm.onConfirm}
             onCancel={() => setPendingConfirm(null)}
+          />
+        )}
+
+        {completedSummary && (
+          <WorkoutSummaryModal
+            session={completedSummary}
+            onClose={() => {
+              setCompletedSummary(null);
+              setActiveTab('history');
+            }}
           />
         )}
       </div>

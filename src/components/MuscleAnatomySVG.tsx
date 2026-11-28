@@ -26,8 +26,8 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
       <div className="grid grid-cols-2 gap-3 w-full max-w-[340px]">
         {/* VISTA FRONTAL */}
         <div className="flex flex-col items-center">
-          <div className="w-full aspect-square rounded-xl bg-white overflow-hidden border border-zinc-800 relative">
-            <svg viewBox="0 0 200 200" className="w-full h-full" aria-label="Mapa muscular frontal">
+          <div className="w-full aspect-square rounded-xl bg-zinc-200 overflow-hidden border border-zinc-800 relative">
+            <svg viewBox="0 0 200 200" className="w-full h-full brightness-95" aria-label="Mapa muscular frontal">
               <image
                 href="/anatomy/front.jpg"
                 x="0"
@@ -83,8 +83,8 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
 
         {/* VISTA TRASERA */}
         <div className="flex flex-col items-center">
-          <div className="w-full aspect-square rounded-xl bg-white overflow-hidden border border-zinc-800 relative">
-            <svg viewBox="0 0 200 200" className="w-full h-full" aria-label="Mapa muscular posterior">
+          <div className="w-full aspect-square rounded-xl bg-zinc-200 overflow-hidden border border-zinc-800 relative">
+            <svg viewBox="0 0 200 200" className="w-full h-full brightness-95" aria-label="Mapa muscular posterior">
               <image
                 href="/anatomy/back.jpg"
                 x="0"

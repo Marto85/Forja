@@ -12,6 +12,7 @@ import {
   Timer,
 } from 'lucide-react';
 import type {
+  AppSettings,
   Exercise,
   LoggedExercise,
   LoggedSet,
@@ -20,12 +21,18 @@ import type {
   WorkoutSession,
 } from '../types/workout';
 import { getBestWeightForExercise, getPreviousSetsForExercise } from '../db/database';
+import { unlockAudioContext } from '../utils/audio';
 import { RestTimerBar } from './RestTimerBar';
 import { PlateCalculatorModal } from './PlateCalculatorModal';
+import { ExerciseMedia } from './ExerciseMedia';
+
+const REST_END_STORAGE_KEY = 'kinetix_rest_end_v1';
 
 interface ActiveWorkoutViewProps {
   session: WorkoutSession;
   exercisesMap: Record<string, Exercise>;
+  settings: AppSettings;
+  onToggleSound: () => void;
   onUpdateSession: (updated: WorkoutSession) => void;
   onFinishSession: (finalSession: WorkoutSession) => Promise<void>;
   onCancelSession: () => void;
@@ -38,12 +45,14 @@ const SET_TYPE_BADGE: Record<SetType, { label: string; style: string }> = {
   normal: { label: '', style: 'bg-zinc-800 text-zinc-200' },
   warmup: { label: 'C', style: 'bg-amber-500/20 text-amber-400 border border-amber-500/40' },
   dropset: { label: 'D', style: 'bg-purple-500/20 text-purple-400 border border-purple-500/40' },
-  failure: { label: 'F', style: 'bg-blue-500/20 text-blue-400 border border-blue-500/40' },
+  failure: { label: 'F', style: 'bg-red-500/20 text-red-400 border border-red-500/40' },
 };
 
 export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   session,
   exercisesMap,
+  settings,
+  onToggleSound,
   onUpdateSession,
   onFinishSession,
   onCancelSession,
@@ -53,12 +62,33 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   const [elapsedSeconds, setElapsedSeconds] = useState(() =>
     Math.max(0, Math.floor((Date.now() - session.startedAt) / 1000))
   );
-  const [restSecondsLeft, setRestSecondsLeft] = useState(0);
+  const [restEndTime, setRestEndTime] = useState<number | null>(() => {
+    try {
+      const raw = localStorage.getItem(REST_END_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) && parsed > Date.now() ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
   const [previousMap, setPreviousMap] = useState<Record<string, PreviousSetData[]>>({});
   const [bestWeightMap, setBestWeightMap] = useState<Record<string, number>>({});
   const [plateCalcWeight, setPlateCalcWeight] = useState<number | null>(null);
 
   const REST_PRESETS = [60, 90, 120, 150, 180];
+
+  useEffect(() => {
+    try {
+      if (restEndTime && restEndTime > Date.now()) {
+        localStorage.setItem(REST_END_STORAGE_KEY, String(restEndTime));
+      } else {
+        localStorage.removeItem(REST_END_STORAGE_KEY);
+      }
+    } catch {
+      // Ignorar errores de storage
+    }
+  }, [restEndTime]);
 
   // Reloj de duración del entrenamiento
   useEffect(() => {
@@ -67,15 +97,6 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     }, 1000);
     return () => window.clearInterval(id);
   }, [session.startedAt]);
-
-  // Temporizador de descanso
-  useEffect(() => {
-    if (restSecondsLeft <= 0) return;
-    const id = window.setInterval(() => {
-      setRestSecondsLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [restSecondsLeft]);
 
   // Wake Lock para que el iPhone no apague la pantalla entre series
   useEffect(() => {
@@ -86,7 +107,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           wakeLock = await navigator.wakeLock.request('screen');
         }
       } catch {
-        // Ignorar si el navegador no soporta o deniega wakeLock
+        // Ignorar si no está disponible
       }
     };
     requestLock();
@@ -100,7 +121,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     };
   }, []);
 
-  // Cargar historial ("Anterior" + mejor peso para PRs) de cada ejercicio en sesión
+  // Cargar historial ("Anterior" + mejor peso para PRs)
   useEffect(() => {
     let active = true;
     const loadHistory = async () => {
@@ -165,7 +186,9 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     }));
 
     if (autoStartRest) {
-      setRestSecondsLeft(exItem.restSeconds || 90);
+      unlockAudioContext();
+      const secs = exItem.restSeconds || settings.defaultRestSeconds || 90;
+      setRestEndTime(Date.now() + secs * 1000);
     }
   };
 
@@ -219,8 +242,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
   return (
     <div className="pb-28 space-y-4">
-      {/* Barra superior fija */}
-      <div className="sticky top-0 z-20 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800 -mx-4 px-4 py-3 flex items-center justify-between gap-2">
+      {/* Barra superior fija con controles >= 44px */}
+      <div className="sticky top-0 z-20 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800 -mx-4 px-4 py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <input
             type="text"
@@ -245,14 +268,17 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             type="button"
             onClick={onCancelSession}
             aria-label="Cancelar entrenamiento"
-            className="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-red-400"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-zinc-900 text-zinc-400 hover:text-red-400 flex items-center justify-center"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
           <button
             type="button"
-            onClick={() => onFinishSession({ ...session, endedAt: Date.now() })}
-            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold tracking-wide"
+            onClick={() => {
+              setRestEndTime(null);
+              onFinishSession({ ...session, endedAt: Date.now() });
+            }}
+            className="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold tracking-wide"
           >
             Finalizar
           </button>
@@ -268,7 +294,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={onOpenExercisePicker}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             Agregar Ejercicio
@@ -285,40 +311,43 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                 key={exItem.id}
                 className="rounded-2xl bg-zinc-900/50 border border-zinc-800/80 p-3.5 space-y-3"
               >
-                {/* Header del ejercicio */}
-                <div className="flex items-start justify-between gap-2">
+                {/* Header con miniatura visual */}
+                <div className="flex items-start justify-between gap-2.5">
                   <button
                     type="button"
                     onClick={() => meta && onInspectExercise(meta)}
-                    className="text-left group flex-1"
+                    className="text-left group flex items-center gap-2.5 flex-1 min-w-0"
                   >
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-bold text-blue-400 group-hover:text-blue-300 leading-snug">
-                        {meta?.name ?? 'Ejercicio'}
-                      </h3>
-                      <Info className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                    {meta && <ExerciseMedia exercise={meta} compact />}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start gap-1.5">
+                        <h3 className="text-sm font-bold text-blue-400 group-hover:text-blue-300 leading-snug line-clamp-2">
+                          {meta?.name ?? 'Ejercicio'}
+                        </h3>
+                        <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
+                      </div>
+                      {meta?.pinnedNote && (
+                        <p className="text-xs text-amber-300/90 mt-1 flex items-center gap-1">
+                          <StickyNote className="w-3 h-3 shrink-0" />
+                          {meta.pinnedNote}
+                        </p>
+                      )}
                     </div>
-                    {meta?.pinnedNote && (
-                      <p className="text-xs text-amber-300/90 mt-1 flex items-center gap-1">
-                        <StickyNote className="w-3 h-3 shrink-0" />
-                        {meta.pinnedNote}
-                      </p>
-                    )}
                   </button>
 
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => {
-                        const cur = exItem.restSeconds || 90;
+                        const cur = exItem.restSeconds || settings.defaultRestSeconds || 90;
                         const next = REST_PRESETS[(REST_PRESETS.indexOf(cur) + 1) % REST_PRESETS.length];
                         updateExercise(exIdx, (ex) => ({ ...ex, restSeconds: next }));
                       }}
                       title="Cambiar tiempo de descanso automático"
-                      className="px-2 py-1 rounded-lg bg-zinc-800/80 text-[11px] font-semibold text-zinc-300 hover:text-red-400 flex items-center gap-1 tabular-nums"
+                      className="min-h-[44px] px-2.5 rounded-xl bg-zinc-800/80 text-xs font-semibold text-zinc-300 hover:text-blue-400 flex items-center gap-1 tabular-nums"
                     >
-                      <Timer className="w-3 h-3" />
-                      {exItem.restSeconds || 90}s
+                      <Timer className="w-3.5 h-3.5" />
+                      {exItem.restSeconds || settings.defaultRestSeconds || 90}s
                     </button>
                     <button
                       type="button"
@@ -328,7 +357,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                       }}
                       aria-label="Abrir calculadora de discos"
                       title="Calculadora de discos"
-                      className="p-1.5 text-zinc-400 hover:text-red-400 rounded-lg"
+                      className="min-w-[44px] min-h-[44px] text-zinc-400 hover:text-blue-400 rounded-xl flex items-center justify-center"
                     >
                       <Disc className="w-4 h-4" />
                     </button>
@@ -336,7 +365,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                       type="button"
                       onClick={() => handleRemoveExercise(exIdx)}
                       aria-label="Quitar ejercicio"
-                      className="p-1.5 text-zinc-500 hover:text-red-400 rounded-lg"
+                      className="min-w-[44px] min-h-[44px] text-zinc-400 hover:text-red-400 rounded-xl flex items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -344,7 +373,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                 </div>
 
                 {/* Encabezados de tabla */}
-                <div className="grid grid-cols-[44px_1fr_76px_68px_44px] gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 px-1">
+                <div className="grid grid-cols-[44px_1fr_76px_68px_44px] gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 px-1">
                   <span className="text-center">Serie</span>
                   <span className="text-center">Anterior</span>
                   <span className="text-center">kg</span>
@@ -352,7 +381,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   <span className="text-center">Ok</span>
                 </div>
 
-                {/* Filas de series */}
+                {/* Filas de series (>= 44px de alto) */}
                 <div className="space-y-1.5">
                   {exItem.sets.map((set, setIdx) => {
                     const prev = prevSets[setIdx];
@@ -366,17 +395,15 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                           set.completed ? 'bg-emerald-500/10' : 'bg-zinc-950/60'
                         }`}
                       >
-                        {/* Tipo / Número de serie */}
                         <button
                           type="button"
                           onClick={() => handleCycleSetType(exIdx, setIdx)}
                           title="Tocar para cambiar tipo (Normal, Calentamiento, Dropset, Fallo)"
-                          className={`h-9 rounded-lg text-xs font-bold flex items-center justify-center ${badge.style}`}
+                          className={`h-11 rounded-lg text-xs font-bold flex items-center justify-center ${badge.style}`}
                         >
                           {displayLabel}
                         </button>
 
-                        {/* Columna Anterior */}
                         <button
                           type="button"
                           disabled={!prev}
@@ -387,14 +414,13 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                               reps: prev.reps,
                             });
                           }}
-                          className="h-9 rounded-lg text-xs text-zinc-400 hover:text-zinc-200 disabled:opacity-50 flex items-center justify-center tabular-nums"
+                          className="h-11 rounded-lg text-xs text-zinc-400 hover:text-zinc-200 disabled:opacity-50 flex items-center justify-center tabular-nums"
                         >
                           {prev && prev.weight !== null && prev.reps !== null
                             ? `${prev.weight} × ${prev.reps}`
                             : '—'}
                         </button>
 
-                        {/* Peso (kg) */}
                         <input
                           type="number"
                           inputMode="decimal"
@@ -407,10 +433,9 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                             const val = e.target.value === '' ? null : Number(e.target.value);
                             handleSetChange(exIdx, setIdx, { weight: val });
                           }}
-                          className="h-9 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
+                          className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
                         />
 
-                        {/* Reps */}
                         <input
                           type="number"
                           inputMode="numeric"
@@ -422,10 +447,9 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                             const val = e.target.value === '' ? null : Number(e.target.value);
                             handleSetChange(exIdx, setIdx, { reps: val });
                           }}
-                          className="h-9 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
+                          className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
                         />
 
-                        {/* Check completar */}
                         <div className="flex items-center justify-center">
                           <button
                             type="button"
@@ -439,7 +463,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                                 nextCompleted
                               );
                             }}
-                            className={`h-9 w-9 rounded-lg flex items-center justify-center transition-colors relative ${
+                            className={`h-11 w-11 rounded-lg flex items-center justify-center transition-colors relative ${
                               set.completed
                                 ? 'bg-emerald-600 text-white'
                                 : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
@@ -461,7 +485,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleAddSet(exIdx)}
-                    className="text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-800/80 hover:bg-zinc-800 px-3 py-1.5 rounded-lg flex items-center gap-1"
+                    className="min-h-[44px] text-xs font-semibold text-zinc-200 hover:text-white bg-zinc-800/80 hover:bg-zinc-800 px-3.5 rounded-xl flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Agregar serie
@@ -470,7 +494,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveSet(exIdx, exItem.sets.length - 1)}
-                      className="text-xs text-zinc-500 hover:text-red-400 px-2 py-1"
+                      className="min-h-[44px] text-xs text-zinc-400 hover:text-red-400 px-3"
                     >
                       Quitar última
                     </button>
@@ -483,7 +507,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           <button
             type="button"
             onClick={onOpenExercisePicker}
-            className="w-full py-3 rounded-2xl border border-dashed border-zinc-700 hover:border-blue-500/60 text-zinc-300 hover:text-red-400 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full min-h-[44px] py-3 rounded-2xl border border-dashed border-zinc-700 hover:border-blue-500/60 text-zinc-300 hover:text-blue-400 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"
           >
             <Plus className="w-4 h-4" />
             Agregar otro ejercicio
@@ -492,14 +516,23 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
       )}
 
       <RestTimerBar
-        remainingSeconds={restSecondsLeft}
-        onAdjust={(delta) => setRestSecondsLeft((prev) => Math.max(0, prev + delta))}
-        onSkip={() => setRestSecondsLeft(0)}
+        endTime={restEndTime}
+        soundEnabled={settings.soundEnabled}
+        onToggleSound={onToggleSound}
+        onAdjust={(delta) =>
+          setRestEndTime((prev) => {
+            if (!prev) return null;
+            const next = prev + delta * 1000;
+            return next > Date.now() ? next : null;
+          })
+        }
+        onSkip={() => setRestEndTime(null)}
       />
 
       {plateCalcWeight !== null && (
         <PlateCalculatorModal
           initialWeight={plateCalcWeight}
+          defaultBarWeight={settings.defaultBarWeight}
           onClose={() => setPlateCalcWeight(null)}
         />
       )}
