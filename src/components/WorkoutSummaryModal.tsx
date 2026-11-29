@@ -102,3 +102,4 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
     </div>
   );
 };
+

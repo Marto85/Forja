@@ -43,3 +43,4 @@ for (const folder of folders) {
 }
 
 console.log(`Optimized ${converted} new exercise folders to WebP + thumb.webp`);
+

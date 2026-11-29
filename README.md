@@ -16,3 +16,4 @@ npm run dev      # Servidor local
 npm test         # Pruebas automatizadas (Vitest)
 npm run build    # Build de producción PWA
 ```
+

@@ -16,17 +16,19 @@ interface ExerciseMediaProps {
  * para evitar doble exposición al alternar.
  */
 export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({ exercise, compact = false }) => {
+  const [prevId, setPrevId] = useState(exercise.id);
   const [frame, setFrame] = useState<0 | 1>(0);
   const [paused, setPaused] = useState(false);
   const [secondReady, setSecondReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    setFailed(false);
+  if (prevId !== exercise.id) {
+    setPrevId(exercise.id);
     setFrame(0);
     setPaused(false);
     setSecondReady(false);
-  }, [exercise.id]);
+    setFailed(false);
+  }
 
   useEffect(() => {
     if (compact || !exercise.mediaFolder || failed || paused || !secondReady) return;
@@ -84,14 +86,12 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({ exercise, compact 
       aria-label={paused ? 'Reanudar demostración' : 'Pausar demostración'}
       className="w-full h-56 rounded-2xl bg-zinc-100 border border-zinc-800 overflow-hidden relative flex items-center justify-center cursor-pointer select-none"
     >
-      {/* Foto base siempre opaca */}
       <img
         src={img0}
         alt={`${exercise.name} - inicio`}
         onError={() => setFailed(true)}
         className="absolute inset-0 w-full h-full object-contain"
       />
-      {/* Foto 2 hace fundido encima sin doble exposición */}
       <img
         src={img1}
         alt={`${exercise.name} - ejecución`}

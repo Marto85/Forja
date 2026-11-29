@@ -49,3 +49,4 @@ export function playRestCompleteBeep(): void {
     // Ignorar si el navegador bloquea reproducción
   }
 }
+

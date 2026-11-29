@@ -17,19 +17,20 @@ export const RestTimerBar: React.FC<RestTimerBarProps> = ({
   onAdjust,
   onSkip,
 }) => {
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const completedFiredRef = useRef(false);
 
   useEffect(() => {
     if (!endTime) {
-      setRemainingSeconds(0);
       completedFiredRef.current = false;
       return;
     }
 
-    const update = () => {
-      const diff = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
-      setRemainingSeconds(diff);
+    completedFiredRef.current = false;
+    const tick = () => {
+      const current = Date.now();
+      setNowMs(current);
+      const diff = Math.max(0, Math.ceil((endTime - current) / 1000));
       if (diff === 0 && !completedFiredRef.current) {
         completedFiredRef.current = true;
         if (soundEnabled) {
@@ -41,11 +42,15 @@ export const RestTimerBar: React.FC<RestTimerBarProps> = ({
       }
     };
 
-    completedFiredRef.current = false;
-    update();
-    const id = window.setInterval(update, 250);
-    return () => window.clearInterval(id);
+    const immediateId = window.setTimeout(tick, 0);
+    const intervalId = window.setInterval(tick, 250);
+    return () => {
+      window.clearTimeout(immediateId);
+      window.clearInterval(intervalId);
+    };
   }, [endTime, soundEnabled]);
+
+  const remainingSeconds = endTime ? Math.max(0, Math.ceil((endTime - nowMs) / 1000)) : 0;
 
   if (!endTime || remainingSeconds <= 0) return null;
 
