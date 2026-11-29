@@ -9,6 +9,8 @@ import { ExerciseDetailModal } from '../components/ExerciseDetailModal';
 import { ProgressDashboard } from '../components/ProgressDashboard';
 import { SettingsView } from '../components/SettingsView';
 import { ActiveWorkoutView } from '../components/ActiveWorkoutView';
+import { HistoryView } from '../components/HistoryView';
+import { ExercisePickerModal } from '../components/ExercisePickerModal';
 import { playRestCompleteBeep, unlockAudioContext } from '../utils/audio';
 
 describe('MuscleAnatomySVG', () => {
@@ -224,5 +226,120 @@ describe('ActiveWorkoutView rest timer', () => {
     fireEvent.click(screen.getByRole('button', { name: /Saltar descanso/i }));
     expect(screen.queryByText('0:45')).not.toBeInTheDocument();
     expect(localStorage.getItem('forja_rest_end_v1')).toBeNull();
+  });
+
+  it('genera series de calentamiento progresivo con el botón + Calent.', () => {
+    const onUpdateSession = vi.fn();
+    const session: WorkoutSession = {
+      id: 's-wu',
+      name: 'Fuerza',
+      startedAt: Date.now(),
+      exercises: [
+        {
+          id: 'le-1',
+          exerciseId: 'ex-press-banca-barra',
+          restSeconds: 120,
+          sets: [{ id: 'st-1', setNumber: 1, type: 'normal', weight: 100, reps: 8, completed: false }],
+        },
+      ],
+    };
+
+    render(
+      <ActiveWorkoutView
+        session={session}
+        exercisesMap={DEFAULT_EXERCISES_MAP}
+        settings={{ defaultRestSeconds: 90, soundEnabled: false, defaultBarWeight: 20 }}
+        onToggleSound={vi.fn()}
+        onUpdateSession={onUpdateSession}
+        onFinishSession={vi.fn().mockResolvedValue(undefined)}
+        onCancelSession={vi.fn()}
+        onOpenExercisePicker={vi.fn()}
+        onInspectExercise={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Agregar series de calentamiento/i }));
+    expect(onUpdateSession).toHaveBeenCalled();
+    const updated = onUpdateSession.mock.calls[0][0] as WorkoutSession;
+    expect(updated.exercises[0].sets).toHaveLength(3);
+    expect(updated.exercises[0].sets[0]).toMatchObject({ type: 'warmup', weight: 50, reps: 8 });
+    expect(updated.exercises[0].sets[1]).toMatchObject({ type: 'warmup', weight: 75, reps: 5 });
+  });
+});
+
+describe('HistoryView & ExercisePickerModal', () => {
+  it('muestra sesiones con cardio/fuerza, permite eliminar y cambiar a progreso', () => {
+    const onDelete = vi.fn();
+    const cardioEx = DEFAULT_EXERCISES.find((e) => e.trackingType === 'duration_distance')!;
+    const sessions: WorkoutSession[] = [
+      {
+        id: 'h-1',
+        name: 'Sesión Mixta',
+        startedAt: 1_000_000,
+        endedAt: 2_800_000,
+        exercises: [
+          {
+            id: 'le-1',
+            exerciseId: 'ex-press-banca-barra',
+            restSeconds: 90,
+            sets: [{ id: 's1', setNumber: 1, type: 'normal', weight: 80, reps: 10, completed: true }],
+          },
+          {
+            id: 'le-2',
+            exerciseId: cardioEx.id,
+            restSeconds: 60,
+            sets: [
+              {
+                id: 's2',
+                setNumber: 1,
+                type: 'normal',
+                weight: null,
+                reps: null,
+                durationSec: 1200,
+                distanceKm: 3.5,
+                completed: true,
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    render(
+      <HistoryView
+        sessions={sessions}
+        exercisesMap={DEFAULT_EXERCISES_MAP}
+        onDeleteSession={onDelete}
+      />
+    );
+
+    expect(screen.getByText('Sesión Mixta')).toBeInTheDocument();
+    expect(screen.getByText(/20 min · 3\.5 km/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Eliminar entrenamiento Sesión Mixta/i }));
+    expect(onDelete).toHaveBeenCalledWith(sessions[0]);
+
+    fireEvent.click(screen.getByRole('button', { name: /Volumen y Progreso/i }));
+    expect(screen.getByText(/Constancia \(12 semanas\)/i)).toBeInTheDocument();
+  });
+
+  it('permite filtrar por sub-equipo Polea y buscar por alias en ExercisePickerModal', () => {
+    render(
+      <ExercisePickerModal
+        exercises={DEFAULT_EXERCISES}
+        onSelect={vi.fn()}
+        onCreateCustom={vi.fn().mockResolvedValue(undefined)}
+        onInspectExercise={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Máquina' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Polea' }));
+    expect(screen.getByText('Jalón al Pecho (Polea)')).toBeInTheDocument();
+
+    const searchInput = screen.getByPlaceholderText(/Buscar ejercicio/i);
+    fireEvent.change(searchInput, { target: { value: 'face pull' } });
+    expect(screen.getByText('Face Pull con Soga (Polea)')).toBeInTheDocument();
   });
 });

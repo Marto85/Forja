@@ -239,6 +239,42 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     });
   };
 
+  const handleAddWarmupSets = (exIndex: number) => {
+    const exItem = session.exercises[exIndex];
+    const prevSets = previousMap[exItem.exerciseId] ?? [];
+    const workingWeight =
+      exItem.sets.find((s) => s.type !== 'warmup' && s.weight && s.weight > 0)?.weight ??
+      prevSets.find((s) => s.type !== 'warmup' && s.weight && s.weight > 0)?.weight ??
+      40;
+    const round25 = (val: number) => Math.max(2.5, Math.round(val / 2.5) * 2.5);
+    const now = Date.now();
+    const warmups: LoggedSet[] = [
+      {
+        id: `set-wu1-${now}`,
+        setNumber: 1,
+        type: 'warmup',
+        weight: round25(workingWeight * 0.5),
+        reps: 8,
+        completed: false,
+      },
+      {
+        id: `set-wu2-${now + 1}`,
+        setNumber: 2,
+        type: 'warmup',
+        weight: round25(workingWeight * 0.75),
+        reps: 5,
+        completed: false,
+      },
+    ];
+    updateExercise(exIndex, (ex) => {
+      const merged = [...warmups, ...ex.sets].map((s, idx) => ({
+        ...s,
+        setNumber: idx + 1,
+      }));
+      return { ...ex, sets: merged };
+    });
+  };
+
   const handleRemoveExercise = (exIndex: number) => {
     onUpdateSession({
       ...session,
@@ -374,19 +410,30 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                       Descanso: {exItem.restSeconds || settings.defaultRestSeconds || 90}s
                     </button>
                     {(!meta?.trackingType || meta.trackingType === 'weight_reps') && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const firstWeight = exItem.sets.find((s) => s.weight && s.weight > 0)?.weight ?? 60;
-                          setPlateCalcWeight(firstWeight);
-                        }}
-                        aria-label="Abrir calculadora de discos"
-                        title="Calculadora de discos"
-                        className="min-h-[44px] px-3 text-xs font-semibold text-zinc-300 hover:text-blue-400 bg-zinc-800/80 rounded-xl flex items-center gap-1.5"
-                      >
-                        <Disc className="w-4 h-4" />
-                        Discos
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const firstWeight = exItem.sets.find((s) => s.weight && s.weight > 0)?.weight ?? 60;
+                            setPlateCalcWeight(firstWeight);
+                          }}
+                          aria-label="Abrir calculadora de discos"
+                          title="Calculadora de discos"
+                          className="min-h-[44px] px-3 text-xs font-semibold text-zinc-300 hover:text-blue-400 bg-zinc-800/80 rounded-xl flex items-center gap-1.5"
+                        >
+                          <Disc className="w-4 h-4" />
+                          Discos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAddWarmupSets(exIdx)}
+                          aria-label="Agregar series de calentamiento"
+                          title="Generar 2 series de calentamiento progresivo"
+                          className="min-h-[44px] px-3 text-xs font-semibold text-amber-300 hover:text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center gap-1"
+                        >
+                          + Calent.
+                        </button>
+                      </>
                     )}
                   </div>
                   {(() => {
