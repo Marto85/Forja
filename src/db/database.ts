@@ -206,6 +206,7 @@ export async function getPreviousSetsForExercise(
       const completedSets = match.sets.filter((set) => set.completed);
       if (completedSets.length > 0) {
         return completedSets.map((set) => ({
+          type: set.type,
           weight: set.weight,
           reps: set.reps,
           durationSec: set.durationSec ?? null,

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import {
   calculatePlatesPerSide,
   estimate1RM,
+  getDefaultRepRange,
   getExerciseProgressPoints,
   getProgressionSuggestion,
   getWeeklyConsistencyGrid,
@@ -251,6 +252,26 @@ describe('Phase 2 Fitness Metrics & Plate Calculator', () => {
           now
         )
       ).toMatch(/Mantener 80 kg/);
+
+      // Regresión: calentamiento 40x8 + 3 series 80x12 -> ignora calentamiento y sugiere subir
+      expect(
+        getProgressionSuggestion(
+          bench,
+          [
+            { type: 'warmup', weight: 40, reps: 8, date: now - 2 * 86_400_000 },
+            { type: 'normal', weight: 80, reps: 12, date: now - 2 * 86_400_000 },
+            { type: 'normal', weight: 80, reps: 12, date: now - 2 * 86_400_000 },
+            { type: 'normal', weight: 80, reps: 12, date: now - 2 * 86_400_000 },
+          ],
+          '8-12',
+          now
+        )
+      ).toMatch(/Subir a 82\.5 kg/);
+
+      // Rangos por defecto en entrenamiento libre
+      const calf = DEFAULT_EXERCISES.find((e) => e.primarySubzone === 'gemelos')!;
+      expect(getDefaultRepRange(calf)).toBe('12-20');
+      expect(getDefaultRepRange(bench)).toBe('6-10');
     });
 
     it('calcula grilla de constancia de 12 semanas y racha con vi.setSystemTime', () => {

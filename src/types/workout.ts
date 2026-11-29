@@ -131,6 +131,7 @@ export interface WorkoutSession {
 }
 
 export interface PreviousSetData {
+  type?: SetType;
   weight: number | null;
   reps: number | null;
   durationSec?: number | null;

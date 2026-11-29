@@ -155,32 +155,69 @@ export function getExerciseProgressPoints(
 }
 
 /**
+ * Rango de repeticiones por defecto según tipo de ejercicio (para entrenamiento libre).
+ */
+export function getDefaultRepRange(exercise: Exercise): string {
+  if (exercise.primarySubzone === 'gemelos' || exercise.pattern === 'gemelos') {
+    return '12-20';
+  }
+  if (
+    (exercise.equipment === 'barra' || exercise.isCompound) &&
+    (exercise.pattern === 'sentadilla' ||
+      exercise.pattern === 'bisagra_cadera' ||
+      exercise.pattern === 'press_horizontal' ||
+      exercise.pattern === 'press_vertical')
+  ) {
+    return '6-10';
+  }
+  if (
+    exercise.pattern === 'apertura' ||
+    exercise.pattern === 'elevacion_lateral' ||
+    exercise.pattern === 'curl' ||
+    exercise.pattern === 'extension_triceps' ||
+    exercise.pattern === 'extension_pierna' ||
+    exercise.pattern === 'curl_femoral' ||
+    exercise.pattern === 'abdomen'
+  ) {
+    return '10-15';
+  }
+  return '8-12';
+}
+
+/**
  * Sugerencia de doble progresión basada en la última sesión del ejercicio.
  */
 export function getProgressionSuggestion(
   exercise: Exercise | undefined,
   prevSets: PreviousSetData[],
-  targetRepsRange = '8-12',
+  targetRepsRange?: string,
   now = Date.now()
 ): string | null {
   if (!exercise) return null;
   if ((exercise.trackingType ?? 'weight_reps') !== 'weight_reps') return null;
 
-  const valid = prevSets.filter(
-    (s) => s.weight !== null && s.weight > 0 && s.reps !== null && s.reps > 0
+  const workingSets = prevSets.filter(
+    (s) =>
+      s.type !== 'warmup' &&
+      s.weight !== null &&
+      s.weight > 0 &&
+      s.reps !== null &&
+      s.reps > 0
   );
-  if (valid.length === 0) return null;
+  if (workingSets.length === 0) return null;
 
-  const maxWeight = Math.max(...valid.map((s) => s.weight ?? 0));
-  const daysSince = (now - valid[0].date) / (24 * 60 * 60 * 1000);
+  const maxWeight = Math.max(...workingSets.map((s) => s.weight ?? 0));
+  const daysSince = (now - workingSets[0].date) / (24 * 60 * 60 * 1000);
   if (daysSince > 14) {
     return `Mantener ${maxWeight} kg (última vez hace >14 días)`;
   }
 
-  const rangeMatch = targetRepsRange.match(/(\d+)\s*[-–]\s*(\d+)/);
-  const topReps = rangeMatch ? Number(rangeMatch[2]) : Number(targetRepsRange) || 12;
+  const effectiveRange = targetRepsRange || getDefaultRepRange(exercise);
+  const rangeMatch = effectiveRange.match(/(\d+)\s*[-–]\s*(\d+)/);
+  const topReps = rangeMatch ? Number(rangeMatch[2]) : Number(effectiveRange) || 12;
 
-  const allReachedTop = valid.every((s) => (s.reps ?? 0) >= topReps);
+  const topWeightSets = workingSets.filter((s) => s.weight === maxWeight);
+  const allReachedTop = topWeightSets.every((s) => (s.reps ?? 0) >= topReps);
   if (allReachedTop) {
     const inc =
       exercise.equipment === 'mancuerna' || exercise.equipment === 'pesa_rusa' ? 2 : 2.5;
