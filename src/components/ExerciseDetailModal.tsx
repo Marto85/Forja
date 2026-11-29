@@ -100,7 +100,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                 tab === 'summary' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              Resumen
+              Estadísticas
             </button>
             <button
               type="button"

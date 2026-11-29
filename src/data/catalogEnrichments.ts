@@ -1,4 +1,65 @@
-import type { EquipmentTag, MuscleSubzoneId } from '../types/workout';
+import type { EquipmentTag, Exercise, MuscleSubzoneId } from '../types/workout';
+
+const HEVY_NAME_OVERRIDES: Record<string, string> = {
+  'ex-cruces-polea-alta': 'Cruces Altos (Polea)',
+  'ex-cruces-polea-baja': 'Cruces Bajos (Polea)',
+  'ex-press-polea-media': 'Press de Pecho de Pie (Polea)',
+  'ex-jalon-triceps-barra-v': 'Jalón de Tríceps Barra V (Polea)',
+};
+
+export function formatHevyStyleName(
+  ex: Pick<Exercise, 'id' | 'name' | 'equipment' | 'equipmentTag' | 'zone'>
+): string {
+  if (HEVY_NAME_OVERRIDES[ex.id]) return HEVY_NAME_OVERRIDES[ex.id];
+
+  let suffix = '';
+  if (ex.equipment === 'barra') {
+    if (/barra z/i.test(ex.name)) suffix = 'Barra Z';
+    else if (/hexagonal|trap bar/i.test(ex.name)) suffix = 'Barra Hexagonal';
+    else suffix = 'Barra';
+  } else if (ex.equipment === 'mancuerna') {
+    suffix = 'Mancuerna';
+  } else if (ex.equipment === 'pesa_rusa') {
+    suffix = 'Pesa Rusa';
+  } else if (ex.equipment === 'disco') {
+    suffix = 'Disco';
+  } else if (ex.equipment === 'maquina') {
+    if (ex.equipmentTag === 'cable') suffix = 'Polea';
+    else if (ex.equipmentTag === 'smith') suffix = 'Máquina Smith';
+    else suffix = 'Máquina';
+  } else if (ex.equipment === 'otro') {
+    if (ex.equipmentTag === 'band') suffix = 'Banda';
+    else if (ex.equipmentTag === 'bodyweight' && ex.zone !== 'movilidad') {
+      suffix = 'Peso Corporal';
+    }
+  }
+
+  if (!suffix) return ex.name;
+
+  const base = ex.name
+    .replace(/\s*\(Cable\)/gi, '')
+    .replace(/\s*\(Máquina de Remo\)/gi, '')
+    .replace(/\s+en Máquina Smith/gi, '')
+    .replace(/\s+en Máquina\s*\(Palanca\)/gi, '')
+    .replace(/\s+en Máquina/gi, '')
+    .replace(/\s+en Polea Alta/gi, '')
+    .replace(/\s+en Polea Baja/gi, '')
+    .replace(/\s+en Polea Media/gi, '')
+    .replace(/\s+en Polea/gi, '')
+    .replace(/\s+con Barra Hexagonal\s*\(Trap Bar\)/gi, '')
+    .replace(/\s+con Barra Z/gi, '')
+    .replace(/\s+con Barra/gi, '')
+    .replace(/\s+con Mancuernas/gi, '')
+    .replace(/\s+con Mancuerna/gi, '')
+    .replace(/\s+con Pesa Rusa/gi, '')
+    .replace(/\s+con Banda Elástica/gi, '')
+    .replace(/\s+con Banda/gi, '')
+    .replace(/\s+con Disco/gi, '')
+    .replace(/\s+de Disco/gi, '')
+    .trim();
+
+  return `${base} (${suffix})`;
+}
 
 export const EQUIPMENT_TAG_OVERRIDES: Record<string, EquipmentTag> = {
   // Máquina -> Polea

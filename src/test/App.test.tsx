@@ -28,9 +28,9 @@ describe('Forja App Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cuádriceps' }));
     fireEvent.click(screen.getByRole('button', { name: 'Máquina' }));
 
-    expect(screen.getByText('Prensa de Piernas 45°')).toBeInTheDocument();
-    expect(screen.getByText('Extensión de Cuádriceps en Sillón')).toBeInTheDocument();
-    expect(screen.queryByText('Press de Banca Plano con Barra')).not.toBeInTheDocument();
+    expect(screen.getByText('Prensa de Piernas 45° (Máquina)')).toBeInTheDocument();
+    expect(screen.getByText('Extensión de Cuádriceps en Sillón (Máquina)')).toBeInTheDocument();
+    expect(screen.queryByText('Press de Banca Plano (Barra)')).not.toBeInTheDocument();
   });
 
   it('permite seleccionar múltiples ejercicios a la vez al armar una rutina', async () => {
@@ -48,12 +48,12 @@ describe('Forja App Integration', () => {
     fireEvent.click(screen.getByText('Agregar ejercicio'));
 
     await waitFor(() => {
-      expect(screen.getByText('Press de Banca Plano con Barra')).toBeInTheDocument();
+      expect(screen.getByText('Press de Banca Plano (Barra)')).toBeInTheDocument();
     });
 
     // Seleccionar 2 ejercicios sin cerrar el modal
-    fireEvent.click(screen.getByText('Press de Banca Plano con Barra'));
-    fireEvent.click(screen.getByText('Jalón al Pecho en Polea'));
+    fireEvent.click(screen.getByText('Press de Banca Plano (Barra)'));
+    fireEvent.click(screen.getByText('Jalón al Pecho (Polea)'));
 
     const confirmBtn = screen.getByRole('button', { name: /Agregar 2 ejercicios/i });
     fireEvent.click(confirmBtn);
@@ -81,9 +81,9 @@ describe('Forja App Integration', () => {
     fireEvent.click(screen.getByText('Agregar Ejercicio'));
 
     await waitFor(() => {
-      expect(screen.getByText('Press de Banca Plano con Barra')).toBeInTheDocument();
+      expect(screen.getByText('Press de Banca Plano (Barra)')).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText('Press de Banca Plano con Barra'));
+    fireEvent.click(screen.getByText('Press de Banca Plano (Barra)'));
     fireEvent.click(screen.getByRole('button', { name: /Agregar 1 ejercicio/i }));
 
     const weightInput = screen.getByLabelText('Peso serie 1');
@@ -109,9 +109,9 @@ describe('Forja App Integration', () => {
     fireEvent.click(screen.getByText('Iniciar Entrenamiento Libre'));
     fireEvent.click(screen.getByText('Agregar Ejercicio'));
     await waitFor(() => {
-      expect(screen.getByText('Press de Banca Plano con Barra')).toBeInTheDocument();
+      expect(screen.getByText('Press de Banca Plano (Barra)')).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText('Press de Banca Plano con Barra'));
+    fireEvent.click(screen.getByText('Press de Banca Plano (Barra)'));
     fireEvent.click(screen.getByRole('button', { name: /Agregar 1 ejercicio/i }));
 
     await waitFor(() => {
@@ -129,9 +129,9 @@ describe('Forja App Integration', () => {
     fireEvent.click(screen.getByText('Iniciar Entrenamiento Libre'));
     fireEvent.click(screen.getByText('Agregar Ejercicio'));
     await waitFor(() => {
-      expect(screen.getByText('Press de Banca Plano con Barra')).toBeInTheDocument();
+      expect(screen.getByText('Press de Banca Plano (Barra)')).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText('Press de Banca Plano con Barra'));
+    fireEvent.click(screen.getByText('Press de Banca Plano (Barra)'));
     fireEvent.click(screen.getByRole('button', { name: /Agregar 1 ejercicio/i }));
 
     // Simular cierre/recarga de Safari
@@ -139,7 +139,7 @@ describe('Forja App Integration', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Press de Banca Plano con Barra')).toBeInTheDocument();
+      expect(screen.getByText('Press de Banca Plano (Barra)')).toBeInTheDocument();
     });
 
     // Intentar cancelar pide confirmación

@@ -3,6 +3,7 @@ import { EXERCISE_MEDIA_FOLDERS } from './mediaMap';
 import {
   EQUIPMENT_TAG_OVERRIDES,
   EXTRA_ALIASES,
+  formatHevyStyleName,
   INSTRUCTION_OVERRIDES,
   SECONDARY_SUBZONE_OVERRIDES,
 } from './catalogEnrichments';
@@ -2553,17 +2554,21 @@ const RAW_EXERCISES: Exercise[] = [
 
 export const DEFAULT_EXERCISES: Exercise[] = [...RAW_EXERCISES, ...EXTRA_EXERCISES].map((ex) => {
   const mediaFolder = ex.mediaFolder ?? EXERCISE_MEDIA_FOLDERS[ex.id];
+  const equipmentTag = ex.equipmentTag ?? EQUIPMENT_TAG_OVERRIDES[ex.id];
+  const formattedName = formatHevyStyleName({ ...ex, equipmentTag });
   const mergedAliases = Array.from(
     new Set([
       ...(ex.aliases ?? []),
       ...(EXTRA_ALIASES[ex.id] ?? []),
+      ...(formattedName !== ex.name ? [ex.name.toLowerCase()] : []),
       ...(mediaFolder ? [mediaFolder.replace(/_/g, ' ').replace(/-/g, ' ').toLowerCase()] : []),
     ])
   );
   return {
     ...ex,
+    name: formattedName,
     mediaFolder,
-    equipmentTag: ex.equipmentTag ?? EQUIPMENT_TAG_OVERRIDES[ex.id],
+    equipmentTag,
     secondarySubzones: SECONDARY_SUBZONE_OVERRIDES[ex.id] ?? ex.secondarySubzones,
     instructions: INSTRUCTION_OVERRIDES[ex.id] ?? ex.instructions,
     aliases: mergedAliases,

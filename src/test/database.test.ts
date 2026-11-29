@@ -144,6 +144,7 @@ describe('Forja Database & Catalog', () => {
 
   it('verifica integridad del catálogo: IDs únicos, 6 equipos, fotos WebP únicas existentes en disco', () => {
     const ids = new Set<string>();
+    const names = new Set<string>();
     const folders = new Set<string>();
     const validEquip = new Set(EQUIPMENT_OPTIONS.map((e) => e.id));
 
@@ -152,6 +153,8 @@ describe('Forja Database & Catalog', () => {
     for (const ex of DEFAULT_EXERCISES) {
       expect(ids.has(ex.id)).toBe(false);
       ids.add(ex.id);
+      expect(names.has(ex.name)).toBe(false);
+      names.add(ex.name);
 
       expect(validEquip.has(ex.equipment)).toBe(true);
       expect(ex.name.includes('/')).toBe(false);
