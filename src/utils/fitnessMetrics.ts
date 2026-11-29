@@ -67,6 +67,7 @@ export function getWeeklyMuscleVolume(
     core: 0,
     cardio: 0,
     cuerpo_entero: 0,
+    movilidad: 0,
   };
 
   for (const session of sessions) {
@@ -75,7 +76,7 @@ export function getWeeklyMuscleVolume(
 
     for (const loggedEx of session.exercises) {
       const exMeta = exercisesMap[loggedEx.exerciseId];
-      if (!exMeta) continue;
+      if (!exMeta || exMeta.zone === 'movilidad') continue;
       const effectiveSets = loggedEx.sets.filter(
         (s) => s.completed && s.type !== 'warmup'
       ).length;
@@ -83,7 +84,7 @@ export function getWeeklyMuscleVolume(
     }
   }
 
-  return MUSCLE_ZONES.map((z) => ({
+  return MUSCLE_ZONES.filter((z) => z.id !== 'movilidad').map((z) => ({
     zone: z.id,
     label: z.label,
     sets: counts[z.id],

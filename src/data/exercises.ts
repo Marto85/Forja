@@ -6,6 +6,7 @@ import {
   INSTRUCTION_OVERRIDES,
   SECONDARY_SUBZONE_OVERRIDES,
 } from './catalogEnrichments';
+import { EXTRA_EXERCISES } from './extraExercises';
 
 const RAW_EXERCISES: Exercise[] = [
   // ==================== PECHO ====================
@@ -2550,7 +2551,7 @@ const RAW_EXERCISES: Exercise[] = [
   },
 ];
 
-export const DEFAULT_EXERCISES: Exercise[] = RAW_EXERCISES.map((ex) => {
+export const DEFAULT_EXERCISES: Exercise[] = [...RAW_EXERCISES, ...EXTRA_EXERCISES].map((ex) => {
   const mediaFolder = ex.mediaFolder ?? EXERCISE_MEDIA_FOLDERS[ex.id];
   const mergedAliases = Array.from(
     new Set([

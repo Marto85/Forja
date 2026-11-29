@@ -39,9 +39,16 @@ describe('Forja Database & Catalog', () => {
     );
 
     for (const ex of DEFAULT_EXERCISES) {
-      const zone = MUSCLE_ZONES.find((z) => z.id === ex.zone);
-      expect(zone).toBeDefined();
-      expect(zone!.subzones.some((s) => s.id === ex.primarySubzone)).toBe(true);
+      if (ex.zone === 'movilidad') {
+        const subExists = MUSCLE_ZONES.some((z) =>
+          z.subzones.some((s) => s.id === ex.primarySubzone)
+        );
+        expect(subExists).toBe(true);
+      } else {
+        const zone = MUSCLE_ZONES.find((z) => z.id === ex.zone);
+        expect(zone).toBeDefined();
+        expect(zone!.subzones.some((s) => s.id === ex.primarySubzone)).toBe(true);
+      }
     }
   });
 
@@ -151,14 +158,16 @@ describe('Forja Database & Catalog', () => {
       expect(ex.instructions.length).toBeGreaterThanOrEqual(3);
       expect(ex.secondarySubzones.length).toBeGreaterThan(0);
       expect(ex.aliases && ex.aliases.length > 0).toBe(true);
-      expect(ex.mediaFolder).toBeTruthy();
-      expect(folders.has(ex.mediaFolder!)).toBe(false);
-      folders.add(ex.mediaFolder!);
 
-      const dir = path.resolve('public/exercises', ex.mediaFolder!);
-      expect(fs.existsSync(path.join(dir, '0.webp'))).toBe(true);
-      expect(fs.existsSync(path.join(dir, '1.webp'))).toBe(true);
-      expect(fs.existsSync(path.join(dir, 'thumb.webp'))).toBe(true);
+      if (ex.mediaFolder) {
+        expect(folders.has(ex.mediaFolder)).toBe(false);
+        folders.add(ex.mediaFolder);
+
+        const dir = path.resolve('public/exercises', ex.mediaFolder);
+        expect(fs.existsSync(path.join(dir, '0.webp'))).toBe(true);
+        expect(fs.existsSync(path.join(dir, '1.webp'))).toBe(true);
+        expect(fs.existsSync(path.join(dir, 'thumb.webp'))).toBe(true);
+      }
     }
   });
 

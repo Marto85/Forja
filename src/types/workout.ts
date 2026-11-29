@@ -6,7 +6,8 @@ export type MuscleZoneId =
   | 'piernas'
   | 'core'
   | 'cardio'
-  | 'cuerpo_entero';
+  | 'cuerpo_entero'
+  | 'movilidad';
 
 export type MuscleSubzoneId =
   | 'pecho_medio'
@@ -31,7 +32,8 @@ export type MuscleSubzoneId =
   | 'oblicuos'
   | 'estabilidad'
   | 'cardio'
-  | 'cuerpo_entero';
+  | 'cuerpo_entero'
+  | 'movilidad';
 
 export type EquipmentId =
   | 'barra'

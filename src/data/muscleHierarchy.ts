@@ -84,6 +84,11 @@ export const MUSCLE_ZONES: MuscleZoneMeta[] = [
       { id: 'cuerpo_entero', label: 'Cuerpo Entero / Potencia', zone: 'cuerpo_entero' },
     ],
   },
+  {
+    id: 'movilidad',
+    label: 'Movilidad y Calentamiento',
+    subzones: [],
+  },
 ];
 
 export const EQUIPMENT_OPTIONS: { id: EquipmentId; label: string }[] = [

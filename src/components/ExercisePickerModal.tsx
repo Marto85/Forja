@@ -297,7 +297,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
               </div>
 
               {/* Subdivisiones dentro de la zona elegida */}
-              {activeZoneMeta && (
+              {activeZoneMeta && activeZoneMeta.subzones.length > 0 && (
                 <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                   <button
                     type="button"
