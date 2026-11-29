@@ -2556,10 +2556,14 @@ export const DEFAULT_EXERCISES: Exercise[] = [...RAW_EXERCISES, ...EXTRA_EXERCIS
   const mediaFolder = ex.mediaFolder ?? EXERCISE_MEDIA_FOLDERS[ex.id];
   const equipmentTag = ex.equipmentTag ?? EQUIPMENT_TAG_OVERRIDES[ex.id];
   const formattedName = formatHevyStyleName({ ...ex, equipmentTag });
+  const innerNotes = Array.from(ex.name.matchAll(/\(([^)]+)\)/g)).map((m) =>
+    m[1].trim().toLowerCase()
+  );
   const mergedAliases = Array.from(
     new Set([
       ...(ex.aliases ?? []),
       ...(EXTRA_ALIASES[ex.id] ?? []),
+      ...innerNotes,
       ...(formattedName !== ex.name ? [ex.name.toLowerCase()] : []),
       ...(mediaFolder ? [mediaFolder.replace(/_/g, ' ').replace(/-/g, ' ').toLowerCase()] : []),
     ])

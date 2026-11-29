@@ -284,16 +284,17 @@ describe('Phase 2 Fitness Metrics & Plate Calculator', () => {
         // Semana pasada (2 sesiones -> cumple meta 2)
         { id: 's1', name: 'A', startedAt: baseWed.getTime() - 7 * dayMs, endedAt: baseWed.getTime() - 7 * dayMs + 1000, exercises: [] },
         { id: 's2', name: 'B', startedAt: baseWed.getTime() - 6 * dayMs, endedAt: baseWed.getTime() - 6 * dayMs + 1000, exercises: [] },
-        // Esta semana (2 sesiones -> cumple meta 2)
-        { id: 's3', name: 'C', startedAt: baseWed.getTime() - dayMs, endedAt: baseWed.getTime() - dayMs + 1000, exercises: [] },
-        { id: 's4', name: 'D', startedAt: baseWed.getTime(), endedAt: baseWed.getTime() + 1000, exercises: [] },
+        // Esta semana (2 sesiones el MISMO día -> cuenta como 1 día)
+        { id: 's3', name: 'C', startedAt: baseWed.getTime(), endedAt: baseWed.getTime() + 1000, exercises: [] },
+        { id: 's4', name: 'D', startedAt: baseWed.getTime() + 3600_000, endedAt: baseWed.getTime() + 4000_000, exercises: [] },
       ];
 
       const grid = getWeeklyConsistencyGrid(sessions, 2, 12, baseWed.getTime());
       expect(grid.weeks).toHaveLength(12);
-      expect(grid.weeks[11].goalMet).toBe(true);
+      expect(grid.weeks[11].sessionsCount).toBe(1);
+      expect(grid.weeks[11].goalMet).toBe(false);
       expect(grid.weeks[10].goalMet).toBe(true);
-      expect(grid.streakWeeks).toBe(2);
+      expect(grid.streakWeeks).toBe(1);
     });
   });
 });

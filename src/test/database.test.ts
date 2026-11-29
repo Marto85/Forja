@@ -158,6 +158,10 @@ describe('Forja Database & Catalog', () => {
 
       expect(validEquip.has(ex.equipment)).toBe(true);
       expect(ex.name.includes('/')).toBe(false);
+      expect((ex.name.match(/\(/g) ?? []).length).toBeLessThanOrEqual(1);
+      if (ex.zone !== 'movilidad') {
+        expect(ex.name.endsWith(')')).toBe(true);
+      }
       expect(ex.instructions.length).toBeGreaterThanOrEqual(3);
       expect(ex.secondarySubzones.length).toBeGreaterThan(0);
       expect(ex.aliases && ex.aliases.length > 0).toBe(true);

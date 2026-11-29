@@ -76,7 +76,9 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                 </span>
                 <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-200 flex items-center gap-1">
                   <Dumbbell className="w-3 h-3" />
-                  {EQUIPMENT_LABEL_MAP[exercise.equipment]}
+                  {exercise.zone === 'movilidad'
+                    ? 'Movilidad'
+                    : EQUIPMENT_LABEL_MAP[exercise.equipment]}
                 </span>
               </div>
               <h2 className="text-lg font-bold text-zinc-100 leading-snug">{exercise.name}</h2>
@@ -208,17 +210,48 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                         </span>
                       </div>
                       <div className="space-y-1">
-                        {doneSets.map((s) => (
-                          <div
-                            key={s.id}
-                            className="flex items-center justify-between text-xs text-zinc-300 bg-zinc-950/60 rounded-lg px-2.5 py-1.5"
-                          >
-                            <span className="text-zinc-400">Serie {s.setNumber}</span>
-                            <span className="font-semibold tabular-nums">
-                              {s.weight ?? 0} kg × {s.reps ?? 0}
-                            </span>
-                          </div>
-                        ))}
+                        {doneSets.map((s) => {
+                          const typeBadge =
+                            s.type === 'warmup'
+                              ? 'Calent.'
+                              : s.type === 'dropset'
+                              ? 'Dropset'
+                              : s.type === 'failure'
+                              ? 'Fallo'
+                              : null;
+                          const tType = exercise.trackingType ?? 'weight_reps';
+                          const valueLabel =
+                            tType === 'duration_distance'
+                              ? `${s.durationSec != null ? Math.round((s.durationSec / 60) * 10) / 10 : 0} min · ${s.distanceKm ?? 0} km`
+                              : tType === 'time'
+                              ? `${s.durationSec ?? 0} s${s.weight ? ` (+${s.weight} kg)` : ''}`
+                              : `${s.weight ?? 0} kg × ${s.reps ?? 0}`;
+
+                          return (
+                            <div
+                              key={s.id}
+                              className="flex items-center justify-between text-xs text-zinc-300 bg-zinc-950/60 rounded-lg px-2.5 py-1.5"
+                            >
+                              <span className="text-zinc-400 flex items-center gap-1.5">
+                                <span>Serie {s.setNumber}</span>
+                                {typeBadge && (
+                                  <span
+                                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                      s.type === 'warmup'
+                                        ? 'bg-amber-500/20 text-amber-400'
+                                        : s.type === 'dropset'
+                                        ? 'bg-purple-500/20 text-purple-400'
+                                        : 'bg-red-500/20 text-red-400'
+                                    }`}
+                                  >
+                                    {typeBadge}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="font-semibold tabular-nums">{valueLabel}</span>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   );

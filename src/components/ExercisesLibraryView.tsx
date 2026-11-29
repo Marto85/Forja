@@ -212,8 +212,12 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
                   <span className="text-blue-400">
                     {ZONE_LABEL_MAP[ex.zone]} · {SUBZONE_LABEL_MAP[ex.primarySubzone]}
                   </span>{' '}
-                  · {EQUIPMENT_LABEL_MAP[ex.equipment]}
-                  {ex.equipmentTag ? ` (${EQUIPMENT_TAG_LABEL_MAP[ex.equipmentTag]})` : ''}
+                  ·{' '}
+                  {ex.zone === 'movilidad'
+                    ? 'Movilidad'
+                    : `${EQUIPMENT_LABEL_MAP[ex.equipment]}${
+                        ex.equipmentTag ? ` (${EQUIPMENT_TAG_LABEL_MAP[ex.equipmentTag]})` : ''
+                      }`}
                 </div>
               </div>
             </div>

@@ -258,9 +258,14 @@ export function getWeeklyConsistencyGrid(
   for (let i = weeksCount - 1; i >= 0; i--) {
     const startMs = currentMondayMs - i * weekMs;
     const endMs = startMs + weekMs;
-    const count = completedSessions.filter(
-      (s) => s.startedAt >= startMs && s.startedAt < endMs
-    ).length;
+    const uniqueDays = new Set<string>();
+    for (const s of completedSessions) {
+      if (s.startedAt >= startMs && s.startedAt < endMs) {
+        const dt = new Date(s.startedAt);
+        uniqueDays.add(`${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`);
+      }
+    }
+    const count = uniqueDays.size;
     const label = new Date(startMs).toLocaleDateString('es-AR', {
       day: '2-digit',
       month: '2-digit',

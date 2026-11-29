@@ -27,26 +27,20 @@ export function formatHevyStyleName(
     if (ex.equipmentTag === 'cable') suffix = 'Polea';
     else if (ex.equipmentTag === 'smith') suffix = 'Máquina Smith';
     else suffix = 'Máquina';
-  } else if (ex.equipment === 'otro') {
+  } else if (ex.equipment === 'otro' && ex.zone !== 'movilidad') {
     if (ex.equipmentTag === 'band') suffix = 'Banda';
-    else if (ex.equipmentTag === 'bodyweight' && ex.zone !== 'movilidad') {
-      suffix = 'Peso Corporal';
-    }
+    else if (ex.equipmentTag === 'bodyweight') suffix = 'Peso Corporal';
+    else suffix = 'Otro';
   }
 
-  if (!suffix) return ex.name;
-
   const base = ex.name
-    .replace(/\s*\(Cable\)/gi, '')
-    .replace(/\s*\(Máquina de Remo\)/gi, '')
     .replace(/\s+en Máquina Smith/gi, '')
-    .replace(/\s+en Máquina\s*\(Palanca\)/gi, '')
     .replace(/\s+en Máquina/gi, '')
     .replace(/\s+en Polea Alta/gi, '')
     .replace(/\s+en Polea Baja/gi, '')
     .replace(/\s+en Polea Media/gi, '')
     .replace(/\s+en Polea/gi, '')
-    .replace(/\s+con Barra Hexagonal\s*\(Trap Bar\)/gi, '')
+    .replace(/\s+con Barra Hexagonal/gi, '')
     .replace(/\s+con Barra Z/gi, '')
     .replace(/\s+con Barra/gi, '')
     .replace(/\s+con Mancuernas/gi, '')
@@ -56,8 +50,10 @@ export function formatHevyStyleName(
     .replace(/\s+con Banda/gi, '')
     .replace(/\s+con Disco/gi, '')
     .replace(/\s+de Disco/gi, '')
+    .replace(/\s*\([^)]*\)/g, '')
     .trim();
 
+  if (!suffix) return base;
   return `${base} (${suffix})`;
 }
 

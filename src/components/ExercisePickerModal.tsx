@@ -427,7 +427,9 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                             </span>
                             <span className="text-[11px] text-zinc-400 flex items-center gap-0.5">
                               <Dumbbell className="w-3 h-3" />
-                              {EQUIPMENT_LABEL_MAP[ex.equipment]}
+                              {ex.zone === 'movilidad'
+                                ? 'Movilidad'
+                                : EQUIPMENT_LABEL_MAP[ex.equipment]}
                             </span>
                           </div>
                         </div>
