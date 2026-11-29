@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  KinetixDB,
+  ForjaDB,
   seedDatabaseIfNeeded,
   getPreviousSetsForExercise,
   getBestWeightForExercise,
@@ -14,11 +14,11 @@ import { DEFAULT_EXERCISES } from '../data/exercises';
 import { EQUIPMENT_OPTIONS, MUSCLE_ZONES } from '../data/muscleHierarchy';
 import type { WorkoutSession } from '../types/workout';
 
-describe('Kinetix Database & Catalog', () => {
-  let testDb: KinetixDB;
+describe('Forja Database & Catalog', () => {
+  let testDb: ForjaDB;
 
   beforeEach(async () => {
-    testDb = new KinetixDB(`TestDB-${Math.random()}`);
+    testDb = new ForjaDB(`TestDB-${Math.random()}`);
     await seedDatabaseIfNeeded(testDb);
   });
 
@@ -121,7 +121,7 @@ describe('Kinetix Database & Catalog', () => {
 
   it('exporta e importa respaldos JSON sin pérdida de datos', async () => {
     const json = await exportDatabaseBackup(testDb);
-    const freshDb = new KinetixDB(`ImportDB-${Math.random()}`);
+    const freshDb = new ForjaDB(`ImportDB-${Math.random()}`);
     const result = await importDatabaseBackup(json, freshDb);
 
     expect(result.exercises).toBe(DEFAULT_EXERCISES.length);

@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from '../App';
 import { db } from '../db/database';
 
-describe('Kinetix App Integration', () => {
+describe('Forja App Integration', () => {
   beforeEach(async () => {
     localStorage.clear();
     await db.exercises.clear();

@@ -1,4 +1,4 @@
-# Kinetix
+# Forja
 
 Aplicación web progresiva (**PWA**) gratuita y *offline-first* para entrenar en el gimnasio, diseñada para instalarse en iPhone desde Safari sin pasar por el App Store y funcionar con **0 consumo de datos móviles**.
 

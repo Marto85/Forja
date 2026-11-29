@@ -7,12 +7,12 @@ import type {
 } from '../types/workout';
 import { DEFAULT_EXERCISES } from '../data/exercises';
 
-export class KinetixDB extends Dexie {
+export class ForjaDB extends Dexie {
   exercises!: Table<Exercise, string>;
   routines!: Table<Routine, string>;
   sessions!: Table<WorkoutSession, string>;
 
-  constructor(dbName = 'KinetixDB') {
+  constructor(dbName = 'ForjaDB') {
     super(dbName);
     this.version(1).stores({
       exercises: 'id, name, zone, primarySubzone, equipment, isCustom',
@@ -22,7 +22,7 @@ export class KinetixDB extends Dexie {
   }
 }
 
-export const db = new KinetixDB();
+export const db = new ForjaDB();
 
 export const STARTER_ROUTINES: Routine[] = [
   {
@@ -56,7 +56,7 @@ export const STARTER_ROUTINES: Routine[] = [
   },
 ];
 
-export async function seedDatabaseIfNeeded(database: KinetixDB = db): Promise<void> {
+export async function seedDatabaseIfNeeded(database: ForjaDB = db): Promise<void> {
   const existing = await database.exercises.toArray();
   if (existing.length === 0) {
     await database.exercises.bulkPut(DEFAULT_EXERCISES);
@@ -91,7 +91,7 @@ export async function seedDatabaseIfNeeded(database: KinetixDB = db): Promise<vo
  */
 export async function getPreviousSetsForExercise(
   exerciseId: string,
-  database: KinetixDB = db
+  database: ForjaDB = db
 ): Promise<PreviousSetData[]> {
   const completedSessions = await database.sessions
     .orderBy('startedAt')
@@ -121,7 +121,7 @@ export async function getPreviousSetsForExercise(
 export async function getBestWeightForExercise(
   exerciseId: string,
   excludeSessionId?: string,
-  database: KinetixDB = db
+  database: ForjaDB = db
 ): Promise<number> {
   const completedSessions = await database.sessions
     .filter((s) => Boolean(s.endedAt) && s.id !== excludeSessionId)
@@ -152,7 +152,7 @@ export function calculateSessionVolume(session: WorkoutSession): number {
   return Math.round(total);
 }
 
-export async function exportDatabaseBackup(database: KinetixDB = db): Promise<string> {
+export async function exportDatabaseBackup(database: ForjaDB = db): Promise<string> {
   const [exercises, routines, sessions] = await Promise.all([
     database.exercises.toArray(),
     database.routines.toArray(),
@@ -173,7 +173,7 @@ export async function exportDatabaseBackup(database: KinetixDB = db): Promise<st
 
 export async function importDatabaseBackup(
   jsonText: string,
-  database: KinetixDB = db
+  database: ForjaDB = db
 ): Promise<{ exercises: number; routines: number; sessions: number }> {
   const parsed = JSON.parse(jsonText) as {
     version?: number;
@@ -185,7 +185,7 @@ export async function importDatabaseBackup(
     throw new Error('Archivo de respaldo inválido.');
   }
   if (!('exercises' in parsed) && !('routines' in parsed) && !('sessions' in parsed)) {
-    throw new Error('El archivo no contiene datos válidos de Kinetix.');
+    throw new Error('El archivo no contiene datos válidos de Forja.');
   }
 
   const exercises = Array.isArray(parsed.exercises)

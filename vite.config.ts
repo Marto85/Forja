@@ -12,8 +12,8 @@ export default defineConfig({
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
         id: '/',
-        name: 'Kinetix - Entrenamiento y Musculación',
-        short_name: 'Kinetix',
+        name: 'Forja - Entrenamiento y Musculación',
+        short_name: 'Forja',
         description: 'Tu cuaderno de entrenamiento inteligente: rutinas, sobrecarga progresiva y anatomía muscular.',
         theme_color: '#09090b',
         background_color: '#09090b',

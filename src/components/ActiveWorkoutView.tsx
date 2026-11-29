@@ -26,7 +26,7 @@ import { RestTimerBar } from './RestTimerBar';
 import { PlateCalculatorModal } from './PlateCalculatorModal';
 import { ExerciseMedia } from './ExerciseMedia';
 
-const REST_END_STORAGE_KEY = 'kinetix_rest_end_v1';
+const REST_END_STORAGE_KEY = 'forja_rest_end_v1';
 
 interface ActiveWorkoutViewProps {
   session: WorkoutSession;

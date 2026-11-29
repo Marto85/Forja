@@ -28,7 +28,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             Instalar en iPhone sin App Store
           </div>
           <ol className="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside">
-            <li>Abrí la URL de Kinetix desde <strong>Safari</strong> en tu iPhone.</li>
+            <li>Abrí la URL de Forja desde <strong>Safari</strong> en tu iPhone.</li>
             <li>Tocá el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
             <li>Elegí <strong>&quot;Agregar a pantalla de inicio&quot;</strong> y confirmá.</li>
             <li>¡Listo! Se abre en pantalla completa y funciona sin internet en el gym.</li>

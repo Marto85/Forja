@@ -20,8 +20,8 @@ import { SettingsView } from './components/SettingsView';
 
 type TabId = 'train' | 'exercises' | 'history' | 'settings';
 
-const ACTIVE_SESSION_STORAGE_KEY = 'kinetix_active_session_v1';
-const SETTINGS_STORAGE_KEY = 'kinetix_settings_v1';
+const ACTIVE_SESSION_STORAGE_KEY = 'forja_active_session_v1';
+const SETTINGS_STORAGE_KEY = 'forja_settings_v1';
 
 const DEFAULT_SETTINGS: AppSettings = {
   defaultRestSeconds: 90,
@@ -303,7 +303,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `kinetix-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `forja-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     const nowIso = new Date().toISOString();
@@ -322,7 +322,7 @@ export function App() {
         `Importado: ${res.exercises} ejercicios, ${res.routines} rutinas y ${res.sessions} entrenamientos.`
       );
     } catch {
-      setBackupMessage('No se pudo importar el archivo. Verificá que sea un JSON válido de Kinetix.');
+      setBackupMessage('No se pudo importar el archivo. Verificá que sea un JSON válido de Forja.');
     }
     e.target.value = '';
   };
@@ -330,7 +330,7 @@ export function App() {
   if (!ready) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-400 flex items-center justify-center text-sm">
-        Cargando Kinetix...
+        Cargando Forja...
       </div>
     );
   }
@@ -346,7 +346,7 @@ export function App() {
               </div>
               <div>
                 <h1 className="text-lg font-extrabold tracking-tight text-white leading-none">
-                  Kinetix
+                  Forja
                 </h1>
                 <span className="text-[11px] text-zinc-400">Musculación &amp; Rutinas</span>
               </div>
