@@ -406,7 +406,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                             setDismissedSuggestions((prev) => ({ ...prev, [exItem.id]: true }))
                           }
                           aria-label="Descartar sugerencia"
-                          className="text-blue-300/80 hover:text-white p-1"
+                          className="min-w-[44px] min-h-[44px] -my-1.5 -mr-1.5 text-blue-300/80 hover:text-white flex items-center justify-center"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>

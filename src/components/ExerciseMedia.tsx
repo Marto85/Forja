@@ -108,7 +108,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({ exercise, compact 
             type="button"
             onClick={(e) => stepManual(e, 0)}
             aria-label="Ver posición inicial"
-            className={`min-w-[36px] min-h-[36px] p-2 rounded-full backdrop-blur-sm transition-colors flex items-center justify-center ${
+            className={`min-w-[44px] min-h-[44px] p-2 rounded-full backdrop-blur-sm transition-colors flex items-center justify-center ${
               frame === 0
                 ? 'bg-blue-600 text-white'
                 : 'bg-zinc-950/75 text-zinc-200 hover:bg-zinc-900'
@@ -120,7 +120,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({ exercise, compact 
             type="button"
             onClick={(e) => stepManual(e, 1)}
             aria-label="Ver posición de ejecución"
-            className={`min-w-[36px] min-h-[36px] p-2 rounded-full backdrop-blur-sm transition-colors flex items-center justify-center ${
+            className={`min-w-[44px] min-h-[44px] p-2 rounded-full backdrop-blur-sm transition-colors flex items-center justify-center ${
               frame === 1
                 ? 'bg-blue-600 text-white'
                 : 'bg-zinc-950/75 text-zinc-200 hover:bg-zinc-900'

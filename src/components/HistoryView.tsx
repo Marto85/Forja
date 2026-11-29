@@ -25,7 +25,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <button
           type="button"
           onClick={() => setHistorySubTab('sessions')}
-          className={`min-h-[40px] py-2 rounded-lg text-xs font-bold transition-colors ${
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-bold transition-colors ${
             historySubTab === 'sessions'
               ? 'bg-blue-600 text-white'
               : 'text-zinc-400 hover:text-zinc-200'
@@ -36,7 +36,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <button
           type="button"
           onClick={() => setHistorySubTab('progress')}
-          className={`min-h-[40px] py-2 rounded-lg text-xs font-bold transition-colors ${
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-bold transition-colors ${
             historySubTab === 'progress'
               ? 'bg-blue-600 text-white'
               : 'text-zinc-400 hover:text-zinc-200'
