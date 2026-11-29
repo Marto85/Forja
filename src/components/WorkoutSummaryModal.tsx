@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Trophy, Clock, Dumbbell, CheckCircle2 } from 'lucide-react';
 import type { Exercise, WorkoutSession } from '../types/workout';
-import { calculateSessionVolume } from '../db/database';
+import { calculateSessionVolume, DEFAULT_EXERCISES_MAP } from '../db/database';
 
 interface WorkoutSummaryModalProps {
   session: WorkoutSession;
@@ -92,6 +92,59 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Desglose por ejercicio */}
+        {session.exercises.some((ex) => ex.sets.some((s) => s.completed)) && (
+          <div className="rounded-xl bg-zinc-900/70 border border-zinc-800 p-3 space-y-2 max-h-44 overflow-y-auto">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              Desglose por ejercicio
+            </div>
+            <div className="space-y-1.5">
+              {session.exercises.map((ex) => {
+                const doneSets = ex.sets.filter((s) => s.completed);
+                if (doneSets.length === 0) return null;
+                const meta =
+                  (exercisesMap && exercisesMap[ex.exerciseId]) ??
+                  DEFAULT_EXERCISES_MAP[ex.exerciseId];
+                const tType = meta?.trackingType ?? 'weight_reps';
+                const hasPR = doneSets.some((s) => s.isPR);
+
+                let detailLabel: string;
+                if (tType === 'duration_distance') {
+                  const totalMin = Math.round(
+                    (doneSets.reduce((sum, s) => sum + (s.durationSec ?? 0), 0) / 60) * 10
+                  ) / 10;
+                  const totalKm = Math.round(
+                    doneSets.reduce((sum, s) => sum + (s.distanceKm ?? 0), 0) * 100
+                  ) / 100;
+                  detailLabel = `${totalMin} min · ${totalKm} km`;
+                } else if (tType === 'time') {
+                  const bestSec = Math.max(...doneSets.map((s) => s.durationSec ?? 0));
+                  detailLabel = `Mejor: ${bestSec} s`;
+                } else {
+                  const bestSet = doneSets.reduce((best, cur) =>
+                    (cur.weight ?? 0) > (best.weight ?? 0) ? cur : best
+                  );
+                  detailLabel = `${bestSet.weight ?? 0} kg × ${bestSet.reps ?? 0}`;
+                }
+
+                return (
+                  <div
+                    key={ex.id}
+                    className="flex items-center justify-between gap-2 text-xs text-zinc-200"
+                  >
+                    <span className="truncate flex items-center gap-1.5">
+                      <span className="text-zinc-400 tabular-nums">{doneSets.length}×</span>
+                      <span className="truncate">{meta?.name ?? 'Ejercicio'}</span>
+                      {hasPR && <Trophy className="w-3 h-3 text-amber-400 shrink-0" />}
+                    </span>
+                    <span className="text-zinc-400 tabular-nums shrink-0">{detailLabel}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <button
           type="button"

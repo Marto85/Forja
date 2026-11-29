@@ -81,7 +81,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
             setLibZone('all');
             setLibSubzone('all');
           }}
-          className={`min-h-[36px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+          className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
             libZone === 'all' ? 'bg-blue-600 text-white' : 'bg-zinc-900 text-zinc-400'
           }`}
         >
@@ -95,7 +95,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
               setLibZone(z.id);
               setLibSubzone('all');
             }}
-            className={`min-h-[36px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+            className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
               libZone === z.id ? 'bg-blue-600 text-white' : 'bg-zinc-900 text-zinc-400'
             }`}
           >
@@ -110,7 +110,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
           <button
             type="button"
             onClick={() => setLibSubzone('all')}
-            className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+            className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
               libSubzone === 'all' ? 'bg-zinc-700 text-white' : 'bg-zinc-900 text-zinc-400'
             }`}
           >
@@ -121,7 +121,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
               key={sub.id}
               type="button"
               onClick={() => setLibSubzone(sub.id)}
-              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+              className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                 libSubzone === sub.id
                   ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                   : 'bg-zinc-900 text-zinc-400'
@@ -141,7 +141,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
             setLibEquip('all');
             setLibEquipTag('all');
           }}
-          className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+          className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
             libEquip === 'all' ? 'bg-zinc-800 text-zinc-100' : 'bg-zinc-900/50 text-zinc-400'
           }`}
         >
@@ -155,7 +155,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
               setLibEquip(eq.id);
               setLibEquipTag('all');
             }}
-            className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+            className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
               libEquip === eq.id ? 'bg-zinc-700 text-white' : 'bg-zinc-900/50 text-zinc-400'
             }`}
           >
@@ -170,7 +170,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
           <button
             type="button"
             onClick={() => setLibEquipTag('all')}
-            className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+            className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
               libEquipTag === 'all' ? 'bg-zinc-700 text-white' : 'bg-zinc-900 text-zinc-400'
             }`}
           >
@@ -181,7 +181,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
               key={tag.id}
               type="button"
               onClick={() => setLibEquipTag(tag.id)}
-              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+              className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                 libEquipTag === tag.id
                   ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                   : 'bg-zinc-900 text-zinc-400'

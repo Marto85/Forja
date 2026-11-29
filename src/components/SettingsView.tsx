@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Download, Smartphone, Upload } from 'lucide-react';
 import type { AppSettings } from '../types/workout';
 
@@ -23,18 +23,45 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onExportBackup,
   onImportBackup,
 }) => {
+  const [storageUsageText, setStorageUsageText] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!('storage' in navigator) || typeof navigator.storage.estimate !== 'function') {
+      return;
+    }
+    navigator.storage
+      .estimate()
+      .then((est) => {
+        if (!active || typeof est.usage !== 'number') return;
+        const mb = est.usage / (1024 * 1024);
+        setStorageUsageText(
+          mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(est.usage / 1024))} KB`
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section className="space-y-4">
       {!isStandalone && (
         <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800 p-4 space-y-2.5">
           <div className="flex items-center gap-2 text-blue-400 font-bold text-sm">
             <Smartphone className="w-4 h-4" />
-            Instalar en iPhone sin App Store
+            Instalar en tu celular sin App Store
           </div>
           <ol className="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside">
-            <li>Abrí la URL de Forja desde <strong>Safari</strong> en tu iPhone.</li>
-            <li>Tocá el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
-            <li>Elegí <strong>&quot;Agregar a pantalla de inicio&quot;</strong> y confirmá.</li>
+            <li>
+              <strong>iPhone (Safari):</strong> Tocá <strong>Compartir</strong> y elegí{' '}
+              <strong>&quot;Agregar a pantalla de inicio&quot;</strong>.
+            </li>
+            <li>
+              <strong>Android (Chrome):</strong> Tocá el menú <strong>⋮</strong> y elegí{' '}
+              <strong>&quot;Instalar aplicación&quot;</strong>.
+            </li>
             <li>¡Listo! Se abre en pantalla completa y funciona sin internet en el gym.</li>
           </ol>
         </div>
@@ -114,18 +141,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* Respaldo JSON */}
       <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800 p-4 space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-zinc-100">Respaldo de Datos (JSON)</h3>
-          {settings.lastBackupAt && (
-            <span className="text-[11px] text-zinc-400">
-              Último:{' '}
-              {new Date(settings.lastBackupAt).toLocaleDateString('es-AR', {
-                day: '2-digit',
-                month: '2-digit',
-              })}
-            </span>
-          )}
+          <span className="text-[11px] text-zinc-400">
+            Último:{' '}
+            {settings.lastBackupAt
+              ? new Date(settings.lastBackupAt).toLocaleDateString('es-AR', {
+                  day: '2-digit',
+                  month: '2-digit',
+                })
+              : 'Nunca'}
+          </span>
         </div>
+        {storageUsageText && (
+          <div className="text-[11px] text-zinc-400">
+            Espacio usado en el dispositivo: <strong className="text-zinc-200">{storageUsageText}</strong>
+          </div>
+        )}
         <p className="text-xs text-zinc-400">
           Tus rutinas, ejercicios y marcas se guardan localmente en tu teléfono. Exportá un respaldo periódico para no perder tu progreso.
         </p>

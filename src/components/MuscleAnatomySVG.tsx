@@ -16,8 +16,8 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
   secondary = [],
 }) => {
   const getColor = (ids: MuscleSubzoneId[]) => {
-    if (ids.includes(primary)) return 'rgba(185, 28, 28, 0.72)'; // rojo muscular mate
-    if (ids.some((id) => secondary.includes(id))) return 'rgba(217, 119, 6, 0.52)'; // ámbar sobrio
+    if (ids.includes(primary)) return 'rgba(239, 68, 68, 0.55)'; // rojo muscular
+    if (ids.some((id) => secondary.includes(id))) return 'rgba(245, 158, 11, 0.45)'; // ámbar sobrio
     return 'transparent';
   };
 
@@ -26,8 +26,8 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
       <div className="grid grid-cols-2 gap-3 w-full max-w-[340px]">
         {/* VISTA FRONTAL */}
         <div className="flex flex-col items-center">
-          <div className="w-full aspect-square rounded-xl bg-zinc-200 overflow-hidden border border-zinc-800 relative">
-            <svg viewBox="0 0 200 200" className="w-full h-full brightness-95" aria-label="Mapa muscular frontal">
+          <div className="w-full aspect-square rounded-xl bg-zinc-900 overflow-hidden border border-zinc-800 relative">
+            <svg viewBox="0 0 200 200" className="w-full h-full" aria-label="Mapa muscular frontal">
               <image
                 href="/anatomy/front.jpg"
                 x="0"
@@ -35,8 +35,9 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
                 width="200"
                 height="200"
                 preserveAspectRatio="xMidYMid meet"
+                className="invert hue-rotate-180 opacity-85"
               />
-              <g style={{ mixBlendMode: 'multiply' }}>
+              <g style={{ mixBlendMode: 'screen' }}>
                 {/* Cuello / Trapecio / Cuerpo entero fallback */}
                 <ellipse cx="100" cy="40" rx="8" ry="5" fill={getColor(['cuerpo_entero', 'cardio'])} />
                 {/* Deltoides Anterior / Lateral */}
@@ -85,8 +86,8 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
 
         {/* VISTA TRASERA */}
         <div className="flex flex-col items-center">
-          <div className="w-full aspect-square rounded-xl bg-zinc-200 overflow-hidden border border-zinc-800 relative">
-            <svg viewBox="0 0 200 200" className="w-full h-full brightness-95" aria-label="Mapa muscular posterior">
+          <div className="w-full aspect-square rounded-xl bg-zinc-900 overflow-hidden border border-zinc-800 relative">
+            <svg viewBox="0 0 200 200" className="w-full h-full" aria-label="Mapa muscular posterior">
               <image
                 href="/anatomy/back.jpg"
                 x="0"
@@ -94,8 +95,9 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
                 width="200"
                 height="200"
                 preserveAspectRatio="xMidYMid meet"
+                className="invert hue-rotate-180 opacity-85"
               />
-              <g style={{ mixBlendMode: 'multiply' }}>
+              <g style={{ mixBlendMode: 'screen' }}>
                 {/* Deltoides Posterior y Lateral */}
                 <ellipse cx="77" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral', 'manguito_rotador'])} />
                 <ellipse cx="123" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral', 'manguito_rotador'])} />

@@ -259,7 +259,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             value={session.name}
             onChange={(e) => onUpdateSession({ ...session, name: e.target.value })}
             aria-label="Nombre del entrenamiento"
-            className="bg-transparent text-base font-bold text-zinc-100 focus:outline-none truncate w-full"
+            className="min-h-[44px] bg-transparent text-base font-bold text-zinc-100 focus:outline-none truncate w-full"
           />
           <div className="flex items-center gap-3 text-xs text-zinc-400">
             <span className="flex items-center gap-1 tabular-nums text-blue-400 font-medium">

@@ -272,7 +272,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleZoneChange('all')}
-                  className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                     selectedZone === 'all'
                       ? 'bg-blue-600 text-white'
                       : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200'
@@ -285,7 +285,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                     key={zone.id}
                     type="button"
                     onClick={() => handleZoneChange(zone.id)}
-                    className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                       selectedZone === zone.id
                         ? 'bg-blue-600 text-white'
                         : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200'
@@ -302,7 +302,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedSubzone('all')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                    className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                       selectedSubzone === 'all'
                         ? 'bg-zinc-700 text-white'
                         : 'bg-zinc-900/70 text-zinc-400'
@@ -315,7 +315,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                       key={sub.id}
                       type="button"
                       onClick={() => setSelectedSubzone(sub.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                      className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                         selectedSubzone === sub.id
                           ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                           : 'bg-zinc-900/70 text-zinc-400'
@@ -335,7 +335,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                     setSelectedEquipment('all');
                     setSelectedEquipTag('all');
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                  className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                     selectedEquipment === 'all'
                       ? 'bg-zinc-800 text-zinc-100'
                       : 'bg-zinc-900/50 text-zinc-500'
@@ -351,7 +351,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                       setSelectedEquipment(eq.id);
                       setSelectedEquipTag('all');
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                    className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                       selectedEquipment === eq.id
                         ? 'bg-zinc-700 text-white'
                         : 'bg-zinc-900/50 text-zinc-500'
@@ -367,7 +367,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedEquipTag('all')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                    className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                       selectedEquipTag === 'all'
                         ? 'bg-zinc-700 text-white'
                         : 'bg-zinc-900/70 text-zinc-400'
@@ -380,7 +380,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                       key={tag.id}
                       type="button"
                       onClick={() => setSelectedEquipTag(tag.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                      className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                         selectedEquipTag === tag.id
                           ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                           : 'bg-zinc-900/70 text-zinc-400'

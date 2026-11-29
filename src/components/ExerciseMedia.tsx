@@ -54,13 +54,13 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({ exercise, compact 
 
   if (compact) {
     return (
-      <div className="w-14 h-14 rounded-xl bg-white border border-zinc-800 overflow-hidden shrink-0 flex items-center justify-center">
+      <div className="w-14 h-14 rounded-xl bg-zinc-900 border border-zinc-800 overflow-hidden shrink-0 flex items-center justify-center">
         <img
           src={thumbUrl}
           alt={exercise.name}
           loading="lazy"
           onError={() => setFailed(true)}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain p-0.5"
         />
       </div>
     );
@@ -84,20 +84,20 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({ exercise, compact 
         }
       }}
       aria-label={paused ? 'Reanudar demostración' : 'Pausar demostración'}
-      className="w-full h-56 rounded-2xl bg-zinc-100 border border-zinc-800 overflow-hidden relative flex items-center justify-center cursor-pointer select-none"
+      className="w-full aspect-[4/3] max-h-64 rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden relative flex items-center justify-center cursor-pointer select-none"
     >
       <img
         src={img0}
         alt={`${exercise.name} - inicio`}
         onError={() => setFailed(true)}
-        className="absolute inset-0 w-full h-full object-contain"
+        className="absolute inset-0 w-full h-full object-contain p-2"
       />
       <img
         src={img1}
         alt={`${exercise.name} - ejecución`}
         onLoad={() => setSecondReady(true)}
         onError={() => setFailed(true)}
-        className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-300 ${
+        className={`absolute inset-0 w-full h-full object-contain p-2 transition-opacity duration-300 ${
           frame === 1 ? 'opacity-100' : 'opacity-0'
         }`}
       />
