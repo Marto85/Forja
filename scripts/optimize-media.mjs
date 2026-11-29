@@ -20,7 +20,7 @@ for (const folder of folders) {
   if (fs.existsSync(jpg0)) {
     await sharp(jpg0)
       .resize({ width: 480, withoutEnlargement: true })
-      .webp({ quality: 78 })
+      .webp({ quality: 60 })
       .toFile(path.join(dir, '0.webp'));
 
     await sharp(jpg0)
@@ -35,7 +35,7 @@ for (const folder of folders) {
   if (fs.existsSync(jpg1)) {
     await sharp(jpg1)
       .resize({ width: 480, withoutEnlargement: true })
-      .webp({ quality: 78 })
+      .webp({ quality: 60 })
       .toFile(path.join(dir, '1.webp'));
 
     fs.unlinkSync(jpg1);
