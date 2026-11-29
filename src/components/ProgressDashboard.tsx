@@ -1,17 +1,28 @@
 import React, { useMemo, useState } from 'react';
+import { CalendarCheck } from 'lucide-react';
 import { TrendingUp, BarChart3 } from 'lucide-react';
 import type { Exercise, WorkoutSession } from '../types/workout';
-import { getExerciseProgressPoints, getWeeklyMuscleVolume } from '../utils/fitnessMetrics';
+import {
+  getExerciseProgressPoints,
+  getWeeklyConsistencyGrid,
+  getWeeklyMuscleVolume,
+} from '../utils/fitnessMetrics';
 
 interface ProgressDashboardProps {
   sessions: WorkoutSession[];
   exercisesMap: Record<string, Exercise>;
+  weeklyGoal?: number;
 }
 
 export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
   sessions,
   exercisesMap,
+  weeklyGoal = 3,
 }) => {
+  const consistency = useMemo(
+    () => getWeeklyConsistencyGrid(sessions, weeklyGoal),
+    [sessions, weeklyGoal]
+  );
   const weeklyVolume = useMemo(
     () => getWeeklyMuscleVolume(sessions, exercisesMap),
     [sessions, exercisesMap]
@@ -90,6 +101,38 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Constancia semanal (12 semanas) */}
+      <div className="rounded-2xl bg-zinc-900/60 border border-zinc-800/80 p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
+            <CalendarCheck className="w-4 h-4 text-emerald-400" />
+            Constancia (12 semanas)
+          </h3>
+          <span className="text-[11px] text-zinc-400">
+            Racha: <strong className="text-emerald-400">{consistency.streakWeeks}</strong>{' '}
+            {consistency.streakWeeks === 1 ? 'semana' : 'semanas'} · Meta {weeklyGoal}/sem
+          </span>
+        </div>
+        <div className="grid grid-cols-6 gap-1.5">
+          {consistency.weeks.map((wk) => (
+            <div
+              key={wk.weekStartMs}
+              title={`Semana ${wk.label}: ${wk.sessionsCount} sesiones`}
+              className={`rounded-lg p-2 text-center border ${
+                wk.goalMet
+                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                  : wk.sessionsCount > 0
+                  ? 'bg-blue-500/15 border-blue-500/30 text-blue-300'
+                  : 'bg-zinc-950/60 border-zinc-800 text-zinc-500'
+              }`}
+            >
+              <div className="text-xs font-bold tabular-nums">{wk.sessionsCount}</div>
+              <div className="text-[9px] mt-0.5">{wk.label}</div>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -7,12 +7,14 @@ import { ProgressDashboard } from './ProgressDashboard';
 interface HistoryViewProps {
   sessions: WorkoutSession[];
   exercisesMap: Record<string, Exercise>;
+  weeklyGoal?: number;
   onDeleteSession: (session: WorkoutSession) => void;
 }
 
 export const HistoryView: React.FC<HistoryViewProps> = ({
   sessions,
   exercisesMap,
+  weeklyGoal,
   onDeleteSession,
 }) => {
   const [historySubTab, setHistorySubTab] = useState<'sessions' | 'progress'>('sessions');
@@ -45,7 +47,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       </div>
 
       {historySubTab === 'progress' ? (
-        <ProgressDashboard sessions={sessions} exercisesMap={exercisesMap} />
+        <ProgressDashboard sessions={sessions} exercisesMap={exercisesMap} weeklyGoal={weeklyGoal} />
       ) : (
         <>
           <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-400">

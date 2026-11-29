@@ -213,6 +213,14 @@ export function App() {
     return map;
   }, [exercises]);
 
+  const activeRoutineId = activeSession?.routineId;
+  const activeRoutineTargetReps = useMemo(() => {
+    if (!activeRoutineId) return undefined;
+    const rt = routines.find((r) => r.id === activeRoutineId);
+    if (!rt) return undefined;
+    return Object.fromEntries(rt.items.map((item) => [item.exerciseId, item.targetReps]));
+  }, [activeRoutineId, routines]);
+
   const startFreeWorkout = () => {
     const now = Date.now();
     setActiveSession({
@@ -423,6 +431,7 @@ export function App() {
             session={activeSession}
             exercisesMap={exercisesMap}
             settings={settings}
+            routineTargetReps={activeRoutineTargetReps}
             onToggleSound={() =>
               setSettings((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
             }
@@ -462,6 +471,7 @@ export function App() {
               <HistoryView
                 sessions={sessions}
                 exercisesMap={exercisesMap}
+                weeklyGoal={settings.weeklyGoalSessions ?? 3}
                 onDeleteSession={handleDeleteSession}
               />
             )}

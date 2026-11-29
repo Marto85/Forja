@@ -137,6 +137,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <option value={0}>Sin barra (0 kg)</option>
           </select>
         </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="pref-weekly-goal" className="cursor-pointer">
+            <div className="text-xs font-semibold text-zinc-200">Meta semanal</div>
+            <div className="text-[11px] text-zinc-400">Sesiones para constancia</div>
+          </label>
+          <select
+            id="pref-weekly-goal"
+            name="weeklyGoalSessions"
+            value={settings.weeklyGoalSessions ?? 3}
+            onChange={(e) =>
+              onUpdateSettings((prev) => ({
+                ...prev,
+                weeklyGoalSessions: Number(e.target.value),
+              }))
+            }
+            className="min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3 text-xs font-semibold text-zinc-100"
+          >
+            <option value={2}>2 días / semana</option>
+            <option value={3}>3 días / semana</option>
+            <option value={4}>4 días / semana</option>
+            <option value={5}>5 días / semana</option>
+            <option value={6}>6 días / semana</option>
+          </select>
+        </div>
       </div>
 
       {/* Respaldo JSON */}

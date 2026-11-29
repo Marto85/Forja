@@ -142,6 +142,7 @@ export interface AppSettings {
   defaultRestSeconds: number;
   soundEnabled: boolean;
   defaultBarWeight: number;
+  weeklyGoalSessions?: number;
   lastBackupAt?: string;
 }
 

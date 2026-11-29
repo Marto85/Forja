@@ -21,6 +21,7 @@ import type {
   WorkoutSession,
 } from '../types/workout';
 import { getBestWeightForExercise, getPreviousSetsForExercise } from '../db/database';
+import { getProgressionSuggestion } from '../utils/fitnessMetrics';
 import { unlockAudioContext } from '../utils/audio';
 import { RestTimerBar } from './RestTimerBar';
 import { PlateCalculatorModal } from './PlateCalculatorModal';
@@ -32,6 +33,7 @@ interface ActiveWorkoutViewProps {
   session: WorkoutSession;
   exercisesMap: Record<string, Exercise>;
   settings: AppSettings;
+  routineTargetReps?: Record<string, string>;
   onToggleSound: () => void;
   onUpdateSession: (updated: WorkoutSession) => void;
   onFinishSession: (finalSession: WorkoutSession) => Promise<void>;
@@ -52,6 +54,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   session,
   exercisesMap,
   settings,
+  routineTargetReps,
   onToggleSound,
   onUpdateSession,
   onFinishSession,
@@ -75,6 +78,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   const [previousMap, setPreviousMap] = useState<Record<string, PreviousSetData[]>>({});
   const [bestWeightMap, setBestWeightMap] = useState<Record<string, number>>({});
   const [plateCalcWeight, setPlateCalcWeight] = useState<number | null>(null);
+  const [dismissedSuggestions, setDismissedSuggestions] = useState<Record<string, boolean>>({});
 
   const REST_PRESETS = [60, 90, 120, 150, 180];
 
@@ -385,6 +389,30 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                       </button>
                     )}
                   </div>
+                  {(() => {
+                    if (dismissedSuggestions[exItem.id]) return null;
+                    const suggestion = getProgressionSuggestion(
+                      meta,
+                      prevSets,
+                      routineTargetReps?.[exItem.exerciseId]
+                    );
+                    if (!suggestion) return null;
+                    return (
+                      <div className="flex items-center justify-between gap-2 rounded-lg bg-blue-500/10 border border-blue-500/20 px-2.5 py-1.5 text-[11px] text-blue-300">
+                        <span>Sugerencia: {suggestion}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDismissedSuggestions((prev) => ({ ...prev, [exItem.id]: true }))
+                          }
+                          aria-label="Descartar sugerencia"
+                          className="text-blue-300/80 hover:text-white p-1"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Encabezados de tabla adaptados según tipo de medición */}

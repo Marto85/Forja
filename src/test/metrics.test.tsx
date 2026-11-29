@@ -4,6 +4,8 @@ import {
   calculatePlatesPerSide,
   estimate1RM,
   getExerciseProgressPoints,
+  getProgressionSuggestion,
+  getWeeklyConsistencyGrid,
   getWeeklyMuscleVolume,
 } from '../utils/fitnessMetrics';
 import { DEFAULT_EXERCISES } from '../data/exercises';
@@ -200,6 +202,77 @@ describe('Phase 2 Fitness Metrics & Plate Calculator', () => {
 
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('calcula sugerencia de doble progresión según reps, equipo y días', () => {
+      const bench = DEFAULT_EXERCISES.find((e) => e.id === 'ex-press-banca-barra')!;
+      const dbPress = DEFAULT_EXERCISES.find((e) => e.id === 'ex-press-inclinado-mancuernas')!;
+      const now = 1_000_000_000_000;
+
+      // Todas al tope (12) -> subir 2.5 kg barra
+      expect(
+        getProgressionSuggestion(
+          bench,
+          [
+            { weight: 80, reps: 12, date: now - 3 * 86_400_000 },
+            { weight: 80, reps: 12, date: now - 3 * 86_400_000 },
+          ],
+          '8-12',
+          now
+        )
+      ).toMatch(/Subir a 82\.5 kg/);
+
+      // Mancuerna sube 2 kg
+      expect(
+        getProgressionSuggestion(
+          dbPress,
+          [{ weight: 24, reps: 12, date: now - 2 * 86_400_000 }],
+          '8-12',
+          now
+        )
+      ).toMatch(/Subir a 26 kg/);
+
+      // No llegó al tope -> +1 rep
+      expect(
+        getProgressionSuggestion(
+          bench,
+          [{ weight: 80, reps: 10, date: now - 2 * 86_400_000 }],
+          '8-12',
+          now
+        )
+      ).toMatch(/Intentar \+1 rep/);
+
+      // >14 días -> mantener
+      expect(
+        getProgressionSuggestion(
+          bench,
+          [{ weight: 80, reps: 12, date: now - 20 * 86_400_000 }],
+          '8-12',
+          now
+        )
+      ).toMatch(/Mantener 80 kg/);
+    });
+
+    it('calcula grilla de constancia de 12 semanas y racha con vi.setSystemTime', () => {
+      vi.useFakeTimers();
+      const baseWed = new Date(2026, 10, 25, 12, 0, 0); // Miércoles 25 Nov 2026
+      vi.setSystemTime(baseWed);
+
+      const dayMs = 86_400_000;
+      const sessions: WorkoutSession[] = [
+        // Semana pasada (2 sesiones -> cumple meta 2)
+        { id: 's1', name: 'A', startedAt: baseWed.getTime() - 7 * dayMs, endedAt: baseWed.getTime() - 7 * dayMs + 1000, exercises: [] },
+        { id: 's2', name: 'B', startedAt: baseWed.getTime() - 6 * dayMs, endedAt: baseWed.getTime() - 6 * dayMs + 1000, exercises: [] },
+        // Esta semana (2 sesiones -> cumple meta 2)
+        { id: 's3', name: 'C', startedAt: baseWed.getTime() - dayMs, endedAt: baseWed.getTime() - dayMs + 1000, exercises: [] },
+        { id: 's4', name: 'D', startedAt: baseWed.getTime(), endedAt: baseWed.getTime() + 1000, exercises: [] },
+      ];
+
+      const grid = getWeeklyConsistencyGrid(sessions, 2, 12, baseWed.getTime());
+      expect(grid.weeks).toHaveLength(12);
+      expect(grid.weeks[11].goalMet).toBe(true);
+      expect(grid.weeks[10].goalMet).toBe(true);
+      expect(grid.streakWeeks).toBe(2);
     });
   });
 });

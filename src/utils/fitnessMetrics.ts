@@ -1,4 +1,10 @@
-import type { Exercise, MuscleZoneId, TrackingType, WorkoutSession } from '../types/workout';
+import type {
+  Exercise,
+  MuscleZoneId,
+  PreviousSetData,
+  TrackingType,
+  WorkoutSession,
+} from '../types/workout';
 import { MUSCLE_ZONES } from '../data/muscleHierarchy';
 import { DEFAULT_EXERCISES_MAP } from '../db/database';
 
@@ -146,4 +152,100 @@ export function getExerciseProgressPoints(
   }
 
   return points;
+}
+
+/**
+ * Sugerencia de doble progresión basada en la última sesión del ejercicio.
+ */
+export function getProgressionSuggestion(
+  exercise: Exercise | undefined,
+  prevSets: PreviousSetData[],
+  targetRepsRange = '8-12',
+  now = Date.now()
+): string | null {
+  if (!exercise) return null;
+  if ((exercise.trackingType ?? 'weight_reps') !== 'weight_reps') return null;
+
+  const valid = prevSets.filter(
+    (s) => s.weight !== null && s.weight > 0 && s.reps !== null && s.reps > 0
+  );
+  if (valid.length === 0) return null;
+
+  const maxWeight = Math.max(...valid.map((s) => s.weight ?? 0));
+  const daysSince = (now - valid[0].date) / (24 * 60 * 60 * 1000);
+  if (daysSince > 14) {
+    return `Mantener ${maxWeight} kg (última vez hace >14 días)`;
+  }
+
+  const rangeMatch = targetRepsRange.match(/(\d+)\s*[-–]\s*(\d+)/);
+  const topReps = rangeMatch ? Number(rangeMatch[2]) : Number(targetRepsRange) || 12;
+
+  const allReachedTop = valid.every((s) => (s.reps ?? 0) >= topReps);
+  if (allReachedTop) {
+    const inc =
+      exercise.equipment === 'mancuerna' || exercise.equipment === 'pesa_rusa' ? 2 : 2.5;
+    return `Subir a ${maxWeight + inc} kg (tope de ${topReps} reps logrado)`;
+  }
+
+  return `Intentar +1 rep con ${maxWeight} kg`;
+}
+
+export interface WeeklyConsistencyWeek {
+  weekStartMs: number;
+  label: string;
+  sessionsCount: number;
+  goalMet: boolean;
+}
+
+/**
+ * Grilla de constancia semanal (lunes a domingo) para las últimas `weeks` semanas.
+ */
+export function getWeeklyConsistencyGrid(
+  sessions: WorkoutSession[],
+  weeklyGoal = 3,
+  weeksCount = 12,
+  now = Date.now()
+): { weeks: WeeklyConsistencyWeek[]; streakWeeks: number } {
+  const goal = Math.max(1, weeklyGoal);
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  const day = d.getDay(); // 0=Dom, 1=Lun
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diffToMonday);
+  const currentMondayMs = d.getTime();
+  const weekMs = 7 * 24 * 60 * 60 * 1000;
+
+  const completedSessions = sessions.filter((s) => Boolean(s.endedAt));
+  const weeks: WeeklyConsistencyWeek[] = [];
+
+  for (let i = weeksCount - 1; i >= 0; i--) {
+    const startMs = currentMondayMs - i * weekMs;
+    const endMs = startMs + weekMs;
+    const count = completedSessions.filter(
+      (s) => s.startedAt >= startMs && s.startedAt < endMs
+    ).length;
+    const label = new Date(startMs).toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+    });
+    weeks.push({
+      weekStartMs: startMs,
+      label,
+      sessionsCount: count,
+      goalMet: count >= goal,
+    });
+  }
+
+  // Racha de semanas cumplidas (si la semana actual aún no cumple, contamos desde la anterior)
+  let streakWeeks = 0;
+  const startIdx = weeks[weeks.length - 1]?.goalMet ? weeks.length - 1 : weeks.length - 2;
+  for (let i = startIdx; i >= 0; i--) {
+    if (weeks[i].goalMet) {
+      streakWeeks++;
+    } else {
+      break;
+    }
+  }
+
+  return { weeks, streakWeeks };
 }
