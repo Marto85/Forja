@@ -997,6 +997,7 @@ export function App() {
         {inspectedExercise && (
           <ExerciseDetailModal
             exercise={inspectedExercise}
+            sessions={sessions}
             onClose={() => setInspectedExercise(null)}
             onSaveNote={handleSaveExerciseNote}
           />

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import {
   calculatePlatesPerSide,
   estimate1RM,
@@ -9,6 +9,9 @@ import {
 import { DEFAULT_EXERCISES } from '../data/exercises';
 import type { Exercise, WorkoutSession } from '../types/workout';
 import { PlateCalculatorModal } from '../components/PlateCalculatorModal';
+import { RestTimerBar } from '../components/RestTimerBar';
+import { ExerciseMedia } from '../components/ExerciseMedia';
+import { ConfirmModal } from '../components/ConfirmModal';
 
 const exercisesMap: Record<string, Exercise> = Object.fromEntries(
   DEFAULT_EXERCISES.map((e) => [e.id, e])
@@ -129,5 +132,74 @@ describe('Phase 2 Fitness Metrics & Plate Calculator', () => {
     const input = screen.getByDisplayValue('60');
     fireEvent.change(input, { target: { value: '100' } });
     expect(screen.getByText(/25 kg \+ 15 kg \(40 kg c\/lado\)/i)).toBeInTheDocument();
+  });
+
+  describe('RestTimerBar, ExerciseMedia & ConfirmModal', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('cuenta regresiva por timestamp, ajusta +15s y salta descanso', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(1_000_000));
+      const onAdjust = vi.fn();
+      const onSkip = vi.fn();
+
+      render(
+        <RestTimerBar
+          endTime={1_000_000 + 60_000}
+          soundEnabled={true}
+          onToggleSound={() => {}}
+          onAdjust={onAdjust}
+          onSkip={onSkip}
+        />
+      );
+
+      expect(screen.getByText('1:00')).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(screen.getByText('0:55')).toBeInTheDocument();
+
+      fireEvent.click(screen.getAllByText('15s')[1]);
+      expect(onAdjust).toHaveBeenCalledWith(15);
+
+      fireEvent.click(screen.getByLabelText('Saltar descanso'));
+      expect(onSkip).toHaveBeenCalledTimes(1);
+    });
+
+    it('permite pausar y alternar manualmente en ExerciseMedia y hace fallback si falla la imagen', () => {
+      const ex = DEFAULT_EXERCISES[0];
+      render(<ExerciseMedia exercise={ex} />);
+
+      expect(screen.getByText('Inicio (1/2)')).toBeInTheDocument();
+      fireEvent.click(screen.getByLabelText('Ver posición de ejecución'));
+      expect(screen.getByText('Ejecución (2/2)')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText('Ver posición inicial'));
+      expect(screen.getByText('Inicio (1/2)')).toBeInTheDocument();
+
+      // Simular error de carga de imagen -> fallback SVG
+      const img = screen.getByAltText(`${ex.name} - inicio`);
+      fireEvent.error(img);
+      expect(screen.getByLabelText('Demostración del ejercicio')).toBeInTheDocument();
+    });
+
+    it('ConfirmModal tiene atributos ARIA de diálogo y se cierra con Escape', () => {
+      const onCancel = vi.fn();
+      render(
+        <ConfirmModal
+          title="Confirmar"
+          message="Mensaje"
+          onConfirm={() => {}}
+          onCancel={onCancel}
+        />
+      );
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveAttribute('aria-modal', 'true');
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    });
   });
 });

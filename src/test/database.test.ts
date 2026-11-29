@@ -128,6 +128,11 @@ describe('Kinetix Database & Catalog', () => {
     expect(await freshDb.exercises.count()).toBe(DEFAULT_EXERCISES.length);
   });
 
+  it('rechaza un archivo de respaldo JSON inválido', async () => {
+    await expect(importDatabaseBackup('{invalid json', testDb)).rejects.toThrow();
+    await expect(importDatabaseBackup(JSON.stringify({ foo: 'bar' }), testDb)).rejects.toThrow();
+  });
+
   it('verifica integridad del catálogo: IDs únicos, 6 equipos, fotos WebP únicas existentes en disco', () => {
     const ids = new Set<string>();
     const folders = new Set<string>();
