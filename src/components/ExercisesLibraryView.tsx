@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import type { Exercise } from '../types/workout';
+import type { EquipmentTag, Exercise } from '../types/workout';
 import {
   EQUIPMENT_LABEL_MAP,
   EQUIPMENT_OPTIONS,
+  EQUIPMENT_TAG_LABEL_MAP,
+  EQUIPMENT_TAG_OPTIONS,
   MUSCLE_ZONES,
   SUBZONE_LABEL_MAP,
   ZONE_LABEL_MAP,
@@ -21,11 +23,17 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
   const [libZone, setLibZone] = useState<string>('all');
   const [libSubzone, setLibSubzone] = useState<string>('all');
   const [libEquip, setLibEquip] = useState<string>('all');
+  const [libEquipTag, setLibEquipTag] = useState<EquipmentTag | 'all'>('all');
   const [libSearch, setLibSearch] = useState('');
 
   const activeLibZoneMeta = useMemo(
     () => MUSCLE_ZONES.find((z) => z.id === libZone),
     [libZone]
+  );
+
+  const availableEquipTags = useMemo(
+    () => EQUIPMENT_TAG_OPTIONS.filter((t) => t.parent === libEquip),
+    [libEquip]
   );
 
   const filteredLibrary = useMemo(() => {
@@ -34,6 +42,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
       if (libZone !== 'all' && ex.zone !== libZone) return false;
       if (libSubzone !== 'all' && ex.primarySubzone !== libSubzone) return false;
       if (libEquip !== 'all' && ex.equipment !== libEquip) return false;
+      if (libEquipTag !== 'all' && ex.equipmentTag !== libEquipTag) return false;
       if (
         q &&
         !ex.name.toLowerCase().includes(q) &&
@@ -43,7 +52,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
       }
       return true;
     });
-  }, [exercises, libZone, libSubzone, libEquip, libSearch]);
+  }, [exercises, libZone, libSubzone, libEquip, libEquipTag, libSearch]);
 
   return (
     <section className="space-y-3">
@@ -128,7 +137,10 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
       <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
         <button
           type="button"
-          onClick={() => setLibEquip('all')}
+          onClick={() => {
+            setLibEquip('all');
+            setLibEquipTag('all');
+          }}
           className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
             libEquip === 'all' ? 'bg-zinc-800 text-zinc-100' : 'bg-zinc-900/50 text-zinc-400'
           }`}
@@ -139,7 +151,10 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
           <button
             key={eq.id}
             type="button"
-            onClick={() => setLibEquip(eq.id)}
+            onClick={() => {
+              setLibEquip(eq.id);
+              setLibEquipTag('all');
+            }}
             className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
               libEquip === eq.id ? 'bg-zinc-700 text-white' : 'bg-zinc-900/50 text-zinc-400'
             }`}
@@ -148,6 +163,35 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
           </button>
         ))}
       </div>
+
+      {/* Sub-filtro de equipamiento */}
+      {availableEquipTags.length > 0 && (
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setLibEquipTag('all')}
+            className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+              libEquipTag === 'all' ? 'bg-zinc-700 text-white' : 'bg-zinc-900 text-zinc-400'
+            }`}
+          >
+            Todos ({EQUIPMENT_LABEL_MAP[libEquip as keyof typeof EQUIPMENT_LABEL_MAP]})
+          </button>
+          {availableEquipTags.map((tag) => (
+            <button
+              key={tag.id}
+              type="button"
+              onClick={() => setLibEquipTag(tag.id)}
+              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                libEquipTag === tag.id
+                  ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                  : 'bg-zinc-900 text-zinc-400'
+              }`}
+            >
+              {tag.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Lista */}
       <div className="space-y-2">
@@ -169,6 +213,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
                     {ZONE_LABEL_MAP[ex.zone]} · {SUBZONE_LABEL_MAP[ex.primarySubzone]}
                   </span>{' '}
                   · {EQUIPMENT_LABEL_MAP[ex.equipment]}
+                  {ex.equipmentTag ? ` (${EQUIPMENT_TAG_LABEL_MAP[ex.equipmentTag]})` : ''}
                 </div>
               </div>
             </div>

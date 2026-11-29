@@ -110,6 +110,7 @@ function hasExerciseCatalogChanged(cur: Exercise, def: Exercise): boolean {
     cur.zone !== def.zone ||
     cur.primarySubzone !== def.primarySubzone ||
     cur.equipment !== def.equipment ||
+    cur.equipmentTag !== def.equipmentTag ||
     cur.pattern !== def.pattern ||
     cur.trackingType !== def.trackingType ||
     cur.mediaFolder !== def.mediaFolder ||

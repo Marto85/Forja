@@ -5,7 +5,8 @@ export type MuscleZoneId =
   | 'brazos'
   | 'piernas'
   | 'core'
-  | 'cardio';
+  | 'cardio'
+  | 'cuerpo_entero';
 
 export type MuscleSubzoneId =
   | 'pecho_medio'
@@ -40,6 +41,8 @@ export type EquipmentId =
   | 'disco'
   | 'otro';
 
+export type EquipmentTag = 'cable' | 'smith' | 'lever' | 'bodyweight' | 'band';
+
 export type TrackingType = 'weight_reps' | 'time' | 'duration_distance';
 
 export type SetType = 'normal' | 'warmup' | 'dropset' | 'failure';
@@ -67,6 +70,7 @@ export interface Exercise {
   primarySubzone: MuscleSubzoneId;
   secondarySubzones: MuscleSubzoneId[];
   equipment: EquipmentId;
+  equipmentTag?: EquipmentTag;
   pattern: MovementPattern;
   instructions: string[];
   aliases?: string[];

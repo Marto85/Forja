@@ -1,9 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Plus, Info, Check, Dumbbell } from 'lucide-react';
-import type { EquipmentId, Exercise, MuscleSubzoneId, MuscleZoneId } from '../types/workout';
+import type {
+  EquipmentId,
+  EquipmentTag,
+  Exercise,
+  MuscleSubzoneId,
+  MuscleZoneId,
+} from '../types/workout';
 import {
   EQUIPMENT_LABEL_MAP,
   EQUIPMENT_OPTIONS,
+  EQUIPMENT_TAG_OPTIONS,
   MUSCLE_ZONES,
   SUBZONE_LABEL_MAP,
   ZONE_LABEL_MAP,
@@ -35,6 +42,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   const [selectedZone, setSelectedZone] = useState<MuscleZoneId | 'all'>('all');
   const [selectedSubzone, setSelectedSubzone] = useState<MuscleSubzoneId | 'all'>('all');
   const [selectedEquipment, setSelectedEquipment] = useState<EquipmentId | 'all'>('all');
+  const [selectedEquipTag, setSelectedEquipTag] = useState<EquipmentTag | 'all'>('all');
   const [showCustomForm, setShowCustomForm] = useState(false);
 
   // Estado para crear ejercicio custom
@@ -61,12 +69,18 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
     [customZone]
   );
 
+  const availableEquipTags = useMemo(
+    () => EQUIPMENT_TAG_OPTIONS.filter((t) => t.parent === selectedEquipment),
+    [selectedEquipment]
+  );
+
   const filteredExercises = useMemo(() => {
     const q = search.trim().toLowerCase();
     return exercises.filter((ex) => {
       if (selectedZone !== 'all' && ex.zone !== selectedZone) return false;
       if (selectedSubzone !== 'all' && ex.primarySubzone !== selectedSubzone) return false;
       if (selectedEquipment !== 'all' && ex.equipment !== selectedEquipment) return false;
+      if (selectedEquipTag !== 'all' && ex.equipmentTag !== selectedEquipTag) return false;
       if (
         q &&
         !ex.name.toLowerCase().includes(q) &&
@@ -76,7 +90,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
       }
       return true;
     });
-  }, [exercises, search, selectedZone, selectedSubzone, selectedEquipment]);
+  }, [exercises, search, selectedZone, selectedSubzone, selectedEquipment, selectedEquipTag]);
 
   const handleZoneChange = (zone: MuscleZoneId | 'all') => {
     setSelectedZone(zone);
@@ -317,7 +331,10 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
-                  onClick={() => setSelectedEquipment('all')}
+                  onClick={() => {
+                    setSelectedEquipment('all');
+                    setSelectedEquipTag('all');
+                  }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                     selectedEquipment === 'all'
                       ? 'bg-zinc-800 text-zinc-100'
@@ -330,7 +347,10 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   <button
                     key={eq.id}
                     type="button"
-                    onClick={() => setSelectedEquipment(eq.id)}
+                    onClick={() => {
+                      setSelectedEquipment(eq.id);
+                      setSelectedEquipTag('all');
+                    }}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                       selectedEquipment === eq.id
                         ? 'bg-zinc-700 text-white'
@@ -341,6 +361,36 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   </button>
                 ))}
               </div>
+
+              {availableEquipTags.length > 0 && (
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEquipTag('all')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                      selectedEquipTag === 'all'
+                        ? 'bg-zinc-700 text-white'
+                        : 'bg-zinc-900/70 text-zinc-400'
+                    }`}
+                  >
+                    Todos ({EQUIPMENT_LABEL_MAP[selectedEquipment as EquipmentId]})
+                  </button>
+                  {availableEquipTags.map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => setSelectedEquipTag(tag.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+                        selectedEquipTag === tag.id
+                          ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                          : 'bg-zinc-900/70 text-zinc-400'
+                      }`}
+                    >
+                      {tag.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Lista de ejercicios con miniatura visual */}

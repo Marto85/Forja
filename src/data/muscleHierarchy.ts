@@ -1,4 +1,4 @@
-import type { EquipmentId, MuscleSubzoneId, MuscleZoneId } from '../types/workout';
+import type { EquipmentId, EquipmentTag, MuscleSubzoneId, MuscleZoneId } from '../types/workout';
 
 export interface MuscleSubzoneMeta {
   id: MuscleSubzoneId;
@@ -72,10 +72,16 @@ export const MUSCLE_ZONES: MuscleZoneMeta[] = [
   },
   {
     id: 'cardio',
-    label: 'Cardio y Cuerpo Entero',
+    label: 'Cardio',
     subzones: [
       { id: 'cardio', label: 'Cardio / Metabólico', zone: 'cardio' },
-      { id: 'cuerpo_entero', label: 'Cuerpo Entero / Potencia', zone: 'cardio' },
+    ],
+  },
+  {
+    id: 'cuerpo_entero',
+    label: 'Cuerpo Entero / Potencia',
+    subzones: [
+      { id: 'cuerpo_entero', label: 'Cuerpo Entero / Potencia', zone: 'cuerpo_entero' },
     ],
   },
 ];
@@ -88,6 +94,26 @@ export const EQUIPMENT_OPTIONS: { id: EquipmentId; label: string }[] = [
   { id: 'disco', label: 'Disco' },
   { id: 'otro', label: 'Otro' },
 ];
+
+export const EQUIPMENT_TAG_OPTIONS: {
+  id: EquipmentTag;
+  label: string;
+  parent: EquipmentId;
+}[] = [
+  { id: 'cable', label: 'Polea', parent: 'maquina' },
+  { id: 'smith', label: 'Smith', parent: 'maquina' },
+  { id: 'lever', label: 'Palanca / Máquina', parent: 'maquina' },
+  { id: 'bodyweight', label: 'Peso Corporal', parent: 'otro' },
+  { id: 'band', label: 'Banda', parent: 'otro' },
+];
+
+export const EQUIPMENT_TAG_LABEL_MAP: Record<EquipmentTag, string> = EQUIPMENT_TAG_OPTIONS.reduce(
+  (acc, tag) => {
+    acc[tag.id] = tag.label;
+    return acc;
+  },
+  {} as Record<EquipmentTag, string>
+);
 
 export function normalizeEquipment(raw: string): EquipmentId {
   switch (raw) {

@@ -147,6 +147,10 @@ describe('Forja Database & Catalog', () => {
       ids.add(ex.id);
 
       expect(validEquip.has(ex.equipment)).toBe(true);
+      expect(ex.name.includes('/')).toBe(false);
+      expect(ex.instructions.length).toBeGreaterThanOrEqual(3);
+      expect(ex.secondarySubzones.length).toBeGreaterThan(0);
+      expect(ex.aliases && ex.aliases.length > 0).toBe(true);
       expect(ex.mediaFolder).toBeTruthy();
       expect(folders.has(ex.mediaFolder!)).toBe(false);
       folders.add(ex.mediaFolder!);

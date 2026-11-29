@@ -1,5 +1,11 @@
 import type { Exercise } from '../types/workout';
 import { EXERCISE_MEDIA_FOLDERS } from './mediaMap';
+import {
+  EQUIPMENT_TAG_OVERRIDES,
+  EXTRA_ALIASES,
+  INSTRUCTION_OVERRIDES,
+  SECONDARY_SUBZONE_OVERRIDES,
+} from './catalogEnrichments';
 
 const RAW_EXERCISES: Exercise[] = [
   // ==================== PECHO ====================
@@ -1288,7 +1294,7 @@ const RAW_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-remo-menton-barra',
-    name: 'Remo al Mentón con Barra / Barra Z',
+    name: 'Remo al Mentón con Barra',
     zone: 'hombros',
     primarySubzone: 'deltoides_lateral',
     secondarySubzones: ['espalda_alta', 'biceps'],
@@ -1556,7 +1562,7 @@ const RAW_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-elevaciones-silla-romana',
-    name: 'Elevaciones de Piernas / Rodillas en Silla Romana',
+    name: 'Elevaciones de Piernas en Silla Romana',
     zone: 'core',
     primarySubzone: 'abdominales',
     secondarySubzones: ['estabilidad'],
@@ -1570,7 +1576,7 @@ const RAW_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-rotacion-torso-maquina',
-    name: 'Rotación de Torso en Máquina (Oblicuos)',
+    name: 'Rotación de Torso en Polea (Oblicuos)',
     zone: 'core',
     primarySubzone: 'oblicuos',
     secondarySubzones: ['abdominales'],
@@ -1600,7 +1606,7 @@ const RAW_EXERCISES: Exercise[] = [
   // ==================== EXPANSIÓN FINAL VERIFICADA (67 EJERCICIOS) ====================
   {
     id: 'ex-fondos-paralelas',
-    name: 'Fondos en Paralelas (Pecho / Tríceps)',
+    name: 'Fondos en Paralelas',
     aliases: ['dips', 'parallel bar dip'],
     zone: 'pecho',
     primarySubzone: 'pecho_inferior',
@@ -1810,7 +1816,7 @@ const RAW_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-remo-cuello-polea',
-    name: 'Remo al Mentón / Cuello en Polea Baja',
+    name: 'Remo al Mentón en Polea Baja',
     zone: 'hombros',
     primarySubzone: 'deltoides_posterior',
     secondarySubzones: ['espalda_alta', 'deltoides_lateral'],
@@ -2163,7 +2169,7 @@ const RAW_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-crunch-inverso',
-    name: 'Crunch Inverso en Banco / Suelo',
+    name: 'Crunch Inverso',
     aliases: ['reverse crunch'],
     zone: 'core',
     primarySubzone: 'abdominales',
@@ -2208,7 +2214,7 @@ const RAW_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-agarre-disco',
-    name: 'Pinza de Disco (Agarre / Antebrazos)',
+    name: 'Pinza de Disco (Agarre)',
     aliases: ['plate pinch'],
     trackingType: 'time',
     zone: 'brazos',
@@ -2253,7 +2259,7 @@ const RAW_EXERCISES: Exercise[] = [
     id: 'ex-kb-swing',
     name: 'Swing con Pesa Rusa (Kettlebell Swing)',
     aliases: ['kettlebell swing'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['gluteos', 'isquiotibiales', 'lumbares'],
     equipment: 'pesa_rusa',
@@ -2268,7 +2274,7 @@ const RAW_EXERCISES: Exercise[] = [
     id: 'ex-kb-turkish-getup',
     name: 'Levantamiento Turco con Pesa Rusa (Turkish Get-Up)',
     aliases: ['turkish getup', 'tgu'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['deltoides_anterior', 'estabilidad', 'cuadriceps'],
     equipment: 'pesa_rusa',
@@ -2284,7 +2290,7 @@ const RAW_EXERCISES: Exercise[] = [
     id: 'ex-kb-thruster',
     name: 'Thruster con Pesa Rusa',
     aliases: ['kettlebell thruster'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['cuadriceps', 'deltoides_anterior', 'gluteos'],
     equipment: 'pesa_rusa',
@@ -2326,7 +2332,7 @@ const RAW_EXERCISES: Exercise[] = [
     id: 'ex-kb-clean',
     name: 'Cargada a Un Brazo con Pesa Rusa (Clean)',
     aliases: ['kettlebell clean'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['gluteos', 'espalda_alta', 'biceps'],
     equipment: 'pesa_rusa',
@@ -2368,7 +2374,7 @@ const RAW_EXERCISES: Exercise[] = [
     id: 'ex-power-clean',
     name: 'Cargada de Potencia con Barra (Power Clean)',
     aliases: ['power clean', 'cargada'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['gluteos', 'isquiotibiales', 'espalda_alta'],
     equipment: 'barra',
@@ -2382,7 +2388,7 @@ const RAW_EXERCISES: Exercise[] = [
     id: 'ex-power-snatch',
     name: 'Arrancada de Potencia con Barra (Power Snatch)',
     aliases: ['power snatch', 'arrancada'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['deltoides_anterior', 'gluteos', 'espalda_alta'],
     equipment: 'barra',
@@ -2396,7 +2402,7 @@ const RAW_EXERCISES: Exercise[] = [
     id: 'ex-hang-clean',
     name: 'Cargada Colgante con Barra (Hang Clean)',
     aliases: ['hang clean'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['gluteos', 'espalda_alta', 'cuadriceps'],
     equipment: 'barra',
@@ -2450,7 +2456,7 @@ const RAW_EXERCISES: Exercise[] = [
     id: 'ex-lanzamiento-balon-pecho',
     name: 'Lanzamiento de Balón Medicinal',
     aliases: ['medicine ball pass'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['pecho_medio', 'triceps'],
     equipment: 'otro',
@@ -2461,9 +2467,9 @@ const RAW_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-arrastre-trineo',
-    name: 'Arrastre / Empuje de Trineo (Sled)',
+    name: 'Arrastre de Trineo (Sled)',
     aliases: ['sled drag', 'sled push'],
-    zone: 'cardio',
+    zone: 'cuerpo_entero',
     primarySubzone: 'cuerpo_entero',
     secondarySubzones: ['cuadriceps', 'gluteos', 'gemelos'],
     equipment: 'otro',
@@ -2488,7 +2494,7 @@ const RAW_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-bici-fija',
-    name: 'Bicicleta Fija / Spinning',
+    name: 'Bicicleta Fija',
     aliases: ['bici', 'cycling', 'stationary bike'],
     trackingType: 'duration_distance',
     zone: 'cardio',
@@ -2544,7 +2550,21 @@ const RAW_EXERCISES: Exercise[] = [
   },
 ];
 
-export const DEFAULT_EXERCISES: Exercise[] = RAW_EXERCISES.map((ex) => ({
-  ...ex,
-  mediaFolder: ex.mediaFolder ?? EXERCISE_MEDIA_FOLDERS[ex.id],
-}));
+export const DEFAULT_EXERCISES: Exercise[] = RAW_EXERCISES.map((ex) => {
+  const mediaFolder = ex.mediaFolder ?? EXERCISE_MEDIA_FOLDERS[ex.id];
+  const mergedAliases = Array.from(
+    new Set([
+      ...(ex.aliases ?? []),
+      ...(EXTRA_ALIASES[ex.id] ?? []),
+      ...(mediaFolder ? [mediaFolder.replace(/_/g, ' ').replace(/-/g, ' ').toLowerCase()] : []),
+    ])
+  );
+  return {
+    ...ex,
+    mediaFolder,
+    equipmentTag: ex.equipmentTag ?? EQUIPMENT_TAG_OVERRIDES[ex.id],
+    secondarySubzones: SECONDARY_SUBZONE_OVERRIDES[ex.id] ?? ex.secondarySubzones,
+    instructions: INSTRUCTION_OVERRIDES[ex.id] ?? ex.instructions,
+    aliases: mergedAliases,
+  };
+});
