@@ -172,6 +172,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   ) => {
     const exItem = session.exercises[exIndex];
     const prevBest = bestWeightMap[exItem.exerciseId] ?? 0;
+    const tType = exercisesMap[exItem.exerciseId]?.trackingType ?? 'weight_reps';
 
     updateExercise(exIndex, (ex) => ({
       ...ex,
@@ -179,6 +180,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         if (idx !== setIndex) return s;
         const merged = { ...s, ...patch };
         const isPR =
+          tType === 'weight_reps' &&
           merged.completed &&
           merged.weight !== null &&
           merged.weight > 0 &&
@@ -215,6 +217,8 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             type: 'normal',
             weight: last?.weight ?? null,
             reps: last?.reps ?? null,
+            durationSec: last?.durationSec ?? null,
+            distanceKm: last?.distanceKm ?? null,
             completed: false,
           },
         ],
@@ -405,6 +409,24 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     const prev = prevSets[setIdx];
                     const badge = SET_TYPE_BADGE[set.type];
                     const displayLabel = badge.label || String(set.setNumber);
+                    const tType = meta?.trackingType ?? 'weight_reps';
+
+                    const prevLabel = (() => {
+                      if (!prev) return '—';
+                      if (tType === 'duration_distance') {
+                        if (prev.durationSec == null && prev.distanceKm == null) return '—';
+                        const mins = prev.durationSec != null ? Math.round((prev.durationSec / 60) * 10) / 10 : 0;
+                        return `${mins}m × ${prev.distanceKm ?? 0}km`;
+                      }
+                      if (tType === 'time') {
+                        if (prev.durationSec == null) return '—';
+                        return prev.weight ? `${prev.weight}kg × ${prev.durationSec}s` : `${prev.durationSec}s`;
+                      }
+                      if (prev.weight !== null && prev.reps !== null) {
+                        return `${prev.weight} × ${prev.reps}`;
+                      }
+                      return '—';
+                    })();
 
                     return (
                       <div
@@ -424,53 +446,165 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
                         <button
                           type="button"
-                          disabled={!prev}
+                          disabled={prevLabel === '—'}
                           onClick={() => {
                             if (!prev) return;
-                            handleSetChange(exIdx, setIdx, {
-                              weight: prev.weight,
-                              reps: prev.reps,
-                            });
+                            if (tType === 'duration_distance') {
+                              handleSetChange(exIdx, setIdx, {
+                                weight: null,
+                                reps: null,
+                                durationSec: prev.durationSec ?? null,
+                                distanceKm: prev.distanceKm ?? null,
+                              });
+                            } else if (tType === 'time') {
+                              handleSetChange(exIdx, setIdx, {
+                                weight: prev.weight,
+                                reps: null,
+                                durationSec: prev.durationSec ?? null,
+                              });
+                            } else {
+                              handleSetChange(exIdx, setIdx, {
+                                weight: prev.weight,
+                                reps: prev.reps,
+                              });
+                            }
                           }}
                           className="h-11 rounded-lg text-xs text-zinc-400 hover:text-zinc-200 disabled:opacity-50 flex items-center justify-center tabular-nums"
                         >
-                          {prev && prev.weight !== null && prev.reps !== null
-                            ? `${prev.weight} × ${prev.reps}`
-                            : '—'}
+                          {prevLabel}
                         </button>
 
-                        <input
-                          id={`weight-${set.id}`}
-                          name={`weight-${set.id}`}
-                          type="number"
-                          inputMode="decimal"
-                          step="0.5"
-                          min="0"
-                          aria-label={`Peso serie ${set.setNumber}`}
-                          value={set.weight ?? ''}
-                          placeholder={prev?.weight !== null && prev?.weight !== undefined ? String(prev.weight) : '0'}
-                          onChange={(e) => {
-                            const val = e.target.value === '' ? null : Number(e.target.value);
-                            handleSetChange(exIdx, setIdx, { weight: val });
-                          }}
-                          className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
-                        />
-
-                        <input
-                          id={`reps-${set.id}`}
-                          name={`reps-${set.id}`}
-                          type="number"
-                          inputMode="numeric"
-                          min="0"
-                          aria-label={`Repeticiones serie ${set.setNumber}`}
-                          value={set.reps ?? ''}
-                          placeholder={prev?.reps !== null && prev?.reps !== undefined ? String(prev.reps) : '0'}
-                          onChange={(e) => {
-                            const val = e.target.value === '' ? null : Number(e.target.value);
-                            handleSetChange(exIdx, setIdx, { reps: val });
-                          }}
-                          className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
-                        />
+                        {tType === 'duration_distance' ? (
+                          <>
+                            <input
+                              id={`duration-${set.id}`}
+                              name={`duration-${set.id}`}
+                              type="number"
+                              inputMode="decimal"
+                              step="0.5"
+                              min="0"
+                              aria-label={`Minutos serie ${set.setNumber}`}
+                              value={
+                                set.durationSec != null
+                                  ? Math.round((set.durationSec / 60) * 10) / 10
+                                  : ''
+                              }
+                              placeholder={
+                                prev?.durationSec != null
+                                  ? String(Math.round((prev.durationSec / 60) * 10) / 10)
+                                  : '0'
+                              }
+                              onChange={(e) => {
+                                const val =
+                                  e.target.value === '' ? null : Math.round(Number(e.target.value) * 60);
+                                handleSetChange(exIdx, setIdx, {
+                                  durationSec: val,
+                                  weight: null,
+                                  reps: null,
+                                });
+                              }}
+                              className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
+                            />
+                            <input
+                              id={`distance-${set.id}`}
+                              name={`distance-${set.id}`}
+                              type="number"
+                              inputMode="decimal"
+                              step="0.1"
+                              min="0"
+                              aria-label={`Kilómetros serie ${set.setNumber}`}
+                              value={set.distanceKm ?? ''}
+                              placeholder={prev?.distanceKm != null ? String(prev.distanceKm) : '0'}
+                              onChange={(e) => {
+                                const val = e.target.value === '' ? null : Number(e.target.value);
+                                handleSetChange(exIdx, setIdx, {
+                                  distanceKm: val,
+                                  weight: null,
+                                  reps: null,
+                                });
+                              }}
+                              className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
+                            />
+                          </>
+                        ) : tType === 'time' ? (
+                          <>
+                            <input
+                              id={`weight-${set.id}`}
+                              name={`weight-${set.id}`}
+                              type="number"
+                              inputMode="decimal"
+                              step="0.5"
+                              min="0"
+                              aria-label={`Lastre serie ${set.setNumber}`}
+                              value={set.weight ?? ''}
+                              placeholder={
+                                prev?.weight !== null && prev?.weight !== undefined
+                                  ? String(prev.weight)
+                                  : '0'
+                              }
+                              onChange={(e) => {
+                                const val = e.target.value === '' ? null : Number(e.target.value);
+                                handleSetChange(exIdx, setIdx, { weight: val, reps: null });
+                              }}
+                              className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
+                            />
+                            <input
+                              id={`duration-${set.id}`}
+                              name={`duration-${set.id}`}
+                              type="number"
+                              inputMode="numeric"
+                              min="0"
+                              aria-label={`Segundos serie ${set.setNumber}`}
+                              value={set.durationSec ?? ''}
+                              placeholder={prev?.durationSec != null ? String(prev.durationSec) : '0'}
+                              onChange={(e) => {
+                                const val = e.target.value === '' ? null : Number(e.target.value);
+                                handleSetChange(exIdx, setIdx, { durationSec: val, reps: null });
+                              }}
+                              className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <input
+                              id={`weight-${set.id}`}
+                              name={`weight-${set.id}`}
+                              type="number"
+                              inputMode="decimal"
+                              step="0.5"
+                              min="0"
+                              aria-label={`Peso serie ${set.setNumber}`}
+                              value={set.weight ?? ''}
+                              placeholder={
+                                prev?.weight !== null && prev?.weight !== undefined
+                                  ? String(prev.weight)
+                                  : '0'
+                              }
+                              onChange={(e) => {
+                                const val = e.target.value === '' ? null : Number(e.target.value);
+                                handleSetChange(exIdx, setIdx, { weight: val });
+                              }}
+                              className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
+                            />
+                            <input
+                              id={`reps-${set.id}`}
+                              name={`reps-${set.id}`}
+                              type="number"
+                              inputMode="numeric"
+                              min="0"
+                              aria-label={`Repeticiones serie ${set.setNumber}`}
+                              value={set.reps ?? ''}
+                              placeholder={
+                                prev?.reps !== null && prev?.reps !== undefined ? String(prev.reps) : '0'
+                              }
+                              onChange={(e) => {
+                                const val = e.target.value === '' ? null : Number(e.target.value);
+                                handleSetChange(exIdx, setIdx, { reps: val });
+                              }}
+                              className="h-11 w-full bg-zinc-900 border border-zinc-800 rounded-lg text-center text-sm font-semibold text-zinc-100 tabular-nums focus:outline-none focus:border-blue-500"
+                            />
+                          </>
+                        )}
 
                         <div className="flex items-center justify-center">
                           <button

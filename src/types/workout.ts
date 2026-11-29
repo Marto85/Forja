@@ -101,6 +101,8 @@ export interface LoggedSet {
   type: SetType;
   weight: number | null;
   reps: number | null;
+  durationSec?: number | null;
+  distanceKm?: number | null;
   completed: boolean;
   isPR?: boolean;
 }
@@ -125,6 +127,8 @@ export interface WorkoutSession {
 export interface PreviousSetData {
   weight: number | null;
   reps: number | null;
+  durationSec?: number | null;
+  distanceKm?: number | null;
   date: number;
 }
 

@@ -56,19 +56,85 @@ export const STARTER_ROUTINES: Routine[] = [
   },
 ];
 
+export const DEFAULT_EXERCISES_MAP: Record<string, Exercise> = Object.fromEntries(
+  DEFAULT_EXERCISES.map((ex) => [ex.id, ex])
+);
+
+export const RETIRED_EXERCISE_IDS = ['ex-hip-thrust-smith'] as const;
+
+export async function migrateLegacyKinetixDBIfNeeded(
+  database: ForjaDB = db,
+  legacyDbName = 'KinetixDB'
+): Promise<boolean> {
+  try {
+    const [routineCount, sessionCount] = await Promise.all([
+      database.routines.count(),
+      database.sessions.count(),
+    ]);
+    if (routineCount > 0 || sessionCount > 0) return false;
+
+    if (typeof indexedDB !== 'undefined' && typeof indexedDB.databases === 'function') {
+      const dbs = await indexedDB.databases();
+      if (!dbs.some((info) => info.name === legacyDbName)) {
+        return false;
+      }
+    }
+
+    const legacy = new ForjaDB(legacyDbName);
+    try {
+      const [legacyEx, legacyRt, legacySs] = await Promise.all([
+        legacy.exercises.toArray(),
+        legacy.routines.toArray(),
+        legacy.sessions.toArray(),
+      ]);
+      const hasCustomOrNotes = legacyEx.some((e) => e.isCustom || Boolean(e.pinnedNote));
+      if (legacyRt.length === 0 && legacySs.length === 0 && !hasCustomOrNotes) {
+        return false;
+      }
+
+      if (legacyEx.length > 0) await database.exercises.bulkPut(legacyEx);
+      if (legacyRt.length > 0) await database.routines.bulkPut(legacyRt);
+      if (legacySs.length > 0) await database.sessions.bulkPut(legacySs);
+      return true;
+    } finally {
+      legacy.close();
+    }
+  } catch {
+    return false;
+  }
+}
+
+function hasExerciseCatalogChanged(cur: Exercise, def: Exercise): boolean {
+  return (
+    cur.name !== def.name ||
+    cur.zone !== def.zone ||
+    cur.primarySubzone !== def.primarySubzone ||
+    cur.equipment !== def.equipment ||
+    cur.pattern !== def.pattern ||
+    cur.trackingType !== def.trackingType ||
+    cur.mediaFolder !== def.mediaFolder ||
+    JSON.stringify(cur.aliases ?? []) !== JSON.stringify(def.aliases ?? []) ||
+    JSON.stringify(cur.secondarySubzones) !== JSON.stringify(def.secondarySubzones) ||
+    JSON.stringify(cur.instructions) !== JSON.stringify(def.instructions)
+  );
+}
+
 export async function seedDatabaseIfNeeded(database: ForjaDB = db): Promise<void> {
+  if (database.name === 'ForjaDB') {
+    await migrateLegacyKinetixDBIfNeeded(database);
+  }
+
   const existing = await database.exercises.toArray();
   if (existing.length === 0) {
     await database.exercises.bulkPut(DEFAULT_EXERCISES);
   } else {
-    // Sincronizar catálogo precargado (equipment unificado, aliases, trackingType, mediaFolder) sin pisar notas ni custom
     const existingMap = new Map(existing.map((e) => [e.id, e]));
     const toUpdate: Exercise[] = [];
     for (const def of DEFAULT_EXERCISES) {
       const cur = existingMap.get(def.id);
       if (!cur) {
         toUpdate.push(def);
-      } else {
+      } else if (hasExerciseCatalogChanged(cur, def)) {
         toUpdate.push({
           ...def,
           pinnedNote: cur.pinnedNote,
@@ -77,6 +143,33 @@ export async function seedDatabaseIfNeeded(database: ForjaDB = db): Promise<void
     }
     if (toUpdate.length > 0) {
       await database.exercises.bulkPut(toUpdate);
+    }
+
+    // Limpiar ejercicios retirados del catálogo que no tengan rutinas ni sesiones asociadas
+    const retiredCandidates = existing.filter(
+      (cur) =>
+        !cur.isCustom &&
+        (!DEFAULT_EXERCISES_MAP[cur.id] ||
+          (RETIRED_EXERCISE_IDS as readonly string[]).includes(cur.id))
+    );
+    if (retiredCandidates.length > 0) {
+      const [allRoutines, allSessions] = await Promise.all([
+        database.routines.toArray(),
+        database.sessions.toArray(),
+      ]);
+      const referencedIds = new Set<string>();
+      for (const r of allRoutines) {
+        for (const item of r.items) referencedIds.add(item.exerciseId);
+      }
+      for (const s of allSessions) {
+        for (const ex of s.exercises) referencedIds.add(ex.exerciseId);
+      }
+      const toDelete = retiredCandidates
+        .map((c) => c.id)
+        .filter((id) => !referencedIds.has(id));
+      if (toDelete.length > 0) {
+        await database.exercises.bulkDelete(toDelete);
+      }
     }
   }
   const routineCount = await database.routines.count();
@@ -107,6 +200,8 @@ export async function getPreviousSetsForExercise(
         return completedSets.map((set) => ({
           weight: set.weight,
           reps: set.reps,
+          durationSec: set.durationSec ?? null,
+          distanceKm: set.distanceKm ?? null,
           date: session.startedAt,
         }));
       }
@@ -123,6 +218,10 @@ export async function getBestWeightForExercise(
   excludeSessionId?: string,
   database: ForjaDB = db
 ): Promise<number> {
+  const exMeta = (await database.exercises.get(exerciseId)) ?? DEFAULT_EXERCISES_MAP[exerciseId];
+  const trackingType = exMeta?.trackingType ?? 'weight_reps';
+  if (trackingType !== 'weight_reps') return 0;
+
   const completedSessions = await database.sessions
     .filter((s) => Boolean(s.endedAt) && s.id !== excludeSessionId)
     .toArray();
@@ -140,9 +239,16 @@ export async function getBestWeightForExercise(
   return best;
 }
 
-export function calculateSessionVolume(session: WorkoutSession): number {
+export function calculateSessionVolume(
+  session: WorkoutSession,
+  exercisesMap: Record<string, Exercise> = DEFAULT_EXERCISES_MAP
+): number {
   let total = 0;
   for (const ex of session.exercises) {
+    const meta = exercisesMap[ex.exerciseId] ?? DEFAULT_EXERCISES_MAP[ex.exerciseId];
+    const trackingType = meta?.trackingType ?? 'weight_reps';
+    if (trackingType !== 'weight_reps') continue;
+
     for (const set of ex.sets) {
       if (set.completed && set.weight !== null && set.reps !== null) {
         total += set.weight * set.reps;

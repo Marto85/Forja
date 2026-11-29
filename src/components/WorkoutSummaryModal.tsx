@@ -1,15 +1,17 @@
 import React, { useEffect } from 'react';
 import { Trophy, Clock, Dumbbell, CheckCircle2 } from 'lucide-react';
-import type { WorkoutSession } from '../types/workout';
+import type { Exercise, WorkoutSession } from '../types/workout';
 import { calculateSessionVolume } from '../db/database';
 
 interface WorkoutSummaryModalProps {
   session: WorkoutSession;
+  exercisesMap?: Record<string, Exercise>;
   onClose: () => void;
 }
 
 export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   session,
+  exercisesMap,
   onClose,
 }) => {
   useEffect(() => {
@@ -23,7 +25,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   const durationMin = session.endedAt
     ? Math.max(1, Math.round((session.endedAt - session.startedAt) / 60000))
     : 1;
-  const totalVolume = calculateSessionVolume(session);
+  const totalVolume = calculateSessionVolume(session, exercisesMap);
   const completedSets = session.exercises.reduce(
     (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
     0

@@ -59,7 +59,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           ) : (
             <div className="space-y-3">
               {sessions.map((ss) => {
-                const vol = calculateSessionVolume(ss);
+                const vol = calculateSessionVolume(ss, exercisesMap);
                 const mins = ss.endedAt
                   ? Math.max(1, Math.round((ss.endedAt - ss.startedAt) / 60000))
                   : 0;
@@ -113,19 +113,47 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       {ss.exercises.map((ex) => {
                         const doneSets = ex.sets.filter((s) => s.completed);
                         if (doneSets.length === 0) return null;
-                        const bestSet = doneSets.reduce((best, cur) =>
-                          (cur.weight ?? 0) > (best.weight ?? 0) ? cur : best
-                        );
+                        const exMeta = exercisesMap[ex.exerciseId];
+                        const tType = exMeta?.trackingType ?? 'weight_reps';
+
+                        let bestLabel: string;
+                        if (tType === 'duration_distance') {
+                          const bestSet = doneSets.reduce((best, cur) =>
+                            (cur.distanceKm ?? 0) > (best.distanceKm ?? 0) ||
+                            ((cur.distanceKm ?? 0) === (best.distanceKm ?? 0) &&
+                              (cur.durationSec ?? 0) > (best.durationSec ?? 0))
+                              ? cur
+                              : best
+                          );
+                          const mins =
+                            bestSet.durationSec != null
+                              ? Math.round((bestSet.durationSec / 60) * 10) / 10
+                              : 0;
+                          bestLabel = `Mejor: ${mins} min · ${bestSet.distanceKm ?? 0} km`;
+                        } else if (tType === 'time') {
+                          const bestSet = doneSets.reduce((best, cur) =>
+                            (cur.durationSec ?? 0) > (best.durationSec ?? 0) ? cur : best
+                          );
+                          const ballast =
+                            bestSet.weight && bestSet.weight > 0 ? ` (+${bestSet.weight} kg)` : '';
+                          bestLabel = `Mejor: ${bestSet.durationSec ?? 0} s${ballast}`;
+                        } else {
+                          const bestSet = doneSets.reduce((best, cur) =>
+                            (cur.weight ?? 0) > (best.weight ?? 0) ? cur : best
+                          );
+                          bestLabel = `Mejor: ${bestSet.weight ?? 0} kg × ${bestSet.reps ?? 0}`;
+                        }
+
                         return (
                           <div
                             key={ex.id}
                             className="flex items-center justify-between text-xs text-zinc-300"
                           >
                             <span className="truncate pr-2">
-                              {doneSets.length}× {exercisesMap[ex.exerciseId]?.name ?? 'Ejercicio'}
+                              {doneSets.length}× {exMeta?.name ?? 'Ejercicio'}
                             </span>
                             <span className="text-zinc-400 tabular-nums shrink-0">
-                              Mejor: {bestSet.weight ?? 0} kg × {bestSet.reps ?? 0}
+                              {bestLabel}
                             </span>
                           </div>
                         );

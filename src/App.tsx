@@ -23,6 +23,29 @@ type TabId = 'train' | 'exercises' | 'history' | 'settings';
 const ACTIVE_SESSION_STORAGE_KEY = 'forja_active_session_v1';
 const SETTINGS_STORAGE_KEY = 'forja_settings_v1';
 
+const LEGACY_LOCAL_STORAGE_PAIRS: ReadonlyArray<[string, string]> = [
+  ['kinetix_active_session_v1', ACTIVE_SESSION_STORAGE_KEY],
+  ['kinetix_settings_v1', SETTINGS_STORAGE_KEY],
+  ['kinetix_rest_end_v1', 'forja_rest_end_v1'],
+];
+
+function migrateLegacyLocalStorage(): void {
+  try {
+    for (const [legacyKey, nextKey] of LEGACY_LOCAL_STORAGE_PAIRS) {
+      if (localStorage.getItem(nextKey) === null) {
+        const legacyVal = localStorage.getItem(legacyKey);
+        if (legacyVal !== null) {
+          localStorage.setItem(nextKey, legacyVal);
+        }
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+migrateLegacyLocalStorage();
+
 const DEFAULT_SETTINGS: AppSettings = {
   defaultRestSeconds: 90,
   soundEnabled: true,
@@ -97,6 +120,28 @@ export function App() {
     confirmLabel: string;
     onConfirm: () => void;
   } | null>(null);
+  const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
+
+  const checkOrRequestStoragePersistence = async (): Promise<boolean | null> => {
+    if (!('storage' in navigator)) return null;
+    try {
+      if (typeof navigator.storage.persisted === 'function') {
+        const already = await navigator.storage.persisted();
+        if (already) return true;
+      }
+      if (typeof navigator.storage.persist === 'function') {
+        return await navigator.storage.persist();
+      }
+      return null;
+    } catch {
+      return false;
+    }
+  };
+
+  const requestStoragePersistence = async () => {
+    const granted = await checkOrRequestStoragePersistence();
+    if (granted !== null) setStoragePersisted(granted);
+  };
 
   const [inspectedExercise, setInspectedExercise] = useState<Exercise | null>(null);
   const [pickerCallback, setPickerCallback] = useState<((exList: Exercise[]) => void) | null>(null);
@@ -143,21 +188,20 @@ export function App() {
     let active = true;
     const init = async () => {
       await seedDatabaseIfNeeded();
-      const [exList, rtList, ssList] = await Promise.all([
+      const [exList, rtList, ssList, persisted] = await Promise.all([
         db.exercises.orderBy('name').toArray(),
         db.routines.orderBy('updatedAt').reverse().toArray(),
         db.sessions.orderBy('startedAt').reverse().toArray(),
+        checkOrRequestStoragePersistence(),
       ]);
       if (!active) return;
       setExercises(exList);
       setRoutines(rtList);
       setSessions(ssList.filter((s) => Boolean(s.endedAt)));
+      if (persisted !== null) setStoragePersisted(persisted);
       setReady(true);
     };
     void init();
-    if ('storage' in navigator && typeof navigator.storage.persist === 'function') {
-      navigator.storage.persist().catch(() => {});
-    }
     return () => {
       active = false;
     };
@@ -232,6 +276,9 @@ export function App() {
     await db.sessions.put(finalSession);
     setActiveSession(null);
     await loadAll();
+    if (storagePersisted === false) {
+      void requestStoragePersistence();
+    }
     setCompletedSummary(finalSession);
   };
 
@@ -407,6 +454,8 @@ export function App() {
                 isStandalone={isStandalone}
                 settings={settings}
                 backupMessage={backupMessage}
+                storagePersisted={storagePersisted}
+                onRequestStoragePersistence={requestStoragePersistence}
                 onUpdateSettings={setSettings}
                 onExportBackup={handleExportBackup}
                 onImportBackup={handleImportBackup}
@@ -505,6 +554,7 @@ export function App() {
         {completedSummary && (
           <WorkoutSummaryModal
             session={completedSummary}
+            exercisesMap={exercisesMap}
             onClose={() => {
               setCompletedSummary(null);
               setActiveTab('history');

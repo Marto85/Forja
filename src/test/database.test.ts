@@ -9,7 +9,9 @@ import {
   calculateSessionVolume,
   exportDatabaseBackup,
   importDatabaseBackup,
+  migrateLegacyKinetixDBIfNeeded,
 } from '../db/database';
+import { getExerciseProgressPoints } from '../utils/fitnessMetrics';
 import { DEFAULT_EXERCISES } from '../data/exercises';
 import { EQUIPMENT_OPTIONS, MUSCLE_ZONES } from '../data/muscleHierarchy';
 import type { WorkoutSession } from '../types/workout';
@@ -154,5 +156,99 @@ describe('Forja Database & Catalog', () => {
       expect(fs.existsSync(path.join(dir, '1.webp'))).toBe(true);
       expect(fs.existsSync(path.join(dir, 'thumb.webp'))).toBe(true);
     }
+  });
+
+  it('excluye ejercicios de cardio y tiempo del volumen, PR y 1RM', async () => {
+    const cardioEx = DEFAULT_EXERCISES.find((e) => e.trackingType === 'duration_distance');
+    const timeEx = DEFAULT_EXERCISES.find((e) => e.trackingType === 'time');
+    expect(cardioEx).toBeDefined();
+    expect(timeEx).toBeDefined();
+
+    const session: WorkoutSession = {
+      id: 's-mixed',
+      name: 'Mixta',
+      startedAt: 1000,
+      endedAt: 5000,
+      exercises: [
+        {
+          id: 'le-press',
+          exerciseId: 'ex-press-banca-barra',
+          restSeconds: 120,
+          sets: [{ id: 'st-1', setNumber: 1, type: 'normal', weight: 80, reps: 10, completed: true }],
+        },
+        {
+          id: 'le-cardio',
+          exerciseId: cardioEx!.id,
+          restSeconds: 60,
+          sets: [
+            {
+              id: 'st-2',
+              setNumber: 1,
+              type: 'normal',
+              weight: null,
+              reps: null,
+              durationSec: 1800,
+              distanceKm: 5.5,
+              completed: true,
+            },
+          ],
+        },
+        {
+          id: 'le-time',
+          exerciseId: timeEx!.id,
+          restSeconds: 60,
+          sets: [
+            {
+              id: 'st-3',
+              setNumber: 1,
+              type: 'normal',
+              weight: 10,
+              reps: null,
+              durationSec: 60,
+              completed: true,
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(calculateSessionVolume(session)).toBe(800);
+    await testDb.sessions.put(session);
+    expect(await getBestWeightForExercise(cardioEx!.id, undefined, testDb)).toBe(0);
+    expect(await getBestWeightForExercise(timeEx!.id, undefined, testDb)).toBe(0);
+    expect(getExerciseProgressPoints([session], cardioEx!.id)).toEqual([]);
+    expect(getExerciseProgressPoints([session], timeEx!.id)).toEqual([]);
+  });
+
+  it('elimina ejercicios retirados sin historial al sincronizar el catálogo', async () => {
+    await testDb.exercises.put({
+      ...DEFAULT_EXERCISES[0],
+      id: 'ex-hip-thrust-smith',
+      name: 'Hip Thrust en Smith (retirado)',
+      isCustom: false,
+    });
+    expect(await testDb.exercises.get('ex-hip-thrust-smith')).toBeDefined();
+
+    await seedDatabaseIfNeeded(testDb);
+    expect(await testDb.exercises.get('ex-hip-thrust-smith')).toBeUndefined();
+  });
+
+  it('migra datos desde KinetixDB legado hacia ForjaDB si está vacío', async () => {
+    const legacyName = `LegacyKinetix-${Math.random()}`;
+    const legacyDb = new ForjaDB(legacyName);
+    await legacyDb.routines.put({
+      id: 'rt-legacy',
+      name: 'Rutina Legada',
+      items: [],
+      createdAt: 1000,
+      updatedAt: 1000,
+    });
+    legacyDb.close();
+
+    const targetDb = new ForjaDB(`TargetForja-${Math.random()}`);
+    const migrated = await migrateLegacyKinetixDBIfNeeded(targetDb, legacyName);
+    expect(migrated).toBe(true);
+    expect(await targetDb.routines.get('rt-legacy')).toMatchObject({ name: 'Rutina Legada' });
+    targetDb.close();
   });
 });

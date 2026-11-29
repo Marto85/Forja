@@ -6,6 +6,8 @@ interface SettingsViewProps {
   isStandalone: boolean;
   settings: AppSettings;
   backupMessage: string | null;
+  storagePersisted?: boolean | null;
+  onRequestStoragePersistence?: () => void;
   onUpdateSettings: (updater: (prev: AppSettings) => AppSettings) => void;
   onExportBackup: () => void;
   onImportBackup: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -15,6 +17,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   isStandalone,
   settings,
   backupMessage,
+  storagePersisted,
+  onRequestStoragePersistence,
   onUpdateSettings,
   onExportBackup,
   onImportBackup,
@@ -151,6 +155,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </label>
         </div>
         {backupMessage && <p className="text-xs text-emerald-400 font-medium">{backupMessage}</p>}
+        {storagePersisted !== null && storagePersisted !== undefined && (
+          <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px]">
+            <span className={storagePersisted ? 'text-emerald-400' : 'text-amber-400'}>
+              {storagePersisted
+                ? 'Almacenamiento local protegido por el navegador'
+                : 'El navegador podría limpiar datos si falta espacio'}
+            </span>
+            {!storagePersisted && onRequestStoragePersistence && (
+              <button
+                type="button"
+                onClick={onRequestStoragePersistence}
+                className="min-h-[36px] px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold shrink-0"
+              >
+                Proteger
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

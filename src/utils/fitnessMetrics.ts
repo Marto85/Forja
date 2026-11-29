@@ -1,5 +1,6 @@
-import type { Exercise, MuscleZoneId, WorkoutSession } from '../types/workout';
+import type { Exercise, MuscleZoneId, TrackingType, WorkoutSession } from '../types/workout';
 import { MUSCLE_ZONES } from '../data/muscleHierarchy';
+import { DEFAULT_EXERCISES_MAP } from '../db/database';
 
 export const STANDARD_PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25];
 
@@ -100,8 +101,13 @@ export interface ExerciseProgressPoint {
  */
 export function getExerciseProgressPoints(
   sessions: WorkoutSession[],
-  exerciseId: string
+  exerciseId: string,
+  trackingType?: TrackingType
 ): ExerciseProgressPoint[] {
+  const effectiveType =
+    trackingType ?? DEFAULT_EXERCISES_MAP[exerciseId]?.trackingType ?? 'weight_reps';
+  if (effectiveType !== 'weight_reps') return [];
+
   const completed = sessions
     .filter((s) => Boolean(s.endedAt))
     .sort((a, b) => a.startedAt - b.startedAt);
