@@ -255,4 +255,20 @@ describe('Forja Database & Catalog', () => {
     expect(await targetDb.routines.get('rt-legacy')).toMatchObject({ name: 'Rutina Legada' });
     targetDb.close();
   });
+
+  it('exporta e importa ajustes opcionales en el respaldo JSON', async () => {
+    const json = await exportDatabaseBackup(testDb, {
+      defaultRestSeconds: 120,
+      soundEnabled: false,
+      defaultBarWeight: 15,
+    });
+    const freshDb = new ForjaDB(`SettingsImportDB-${Math.random()}`);
+    const res = await importDatabaseBackup(json, freshDb);
+    expect(res.settings).toMatchObject({
+      defaultRestSeconds: 120,
+      soundEnabled: false,
+      defaultBarWeight: 15,
+    });
+    freshDb.close();
+  });
 });

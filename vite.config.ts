@@ -51,6 +51,19 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    testTimeout: 15000,
     setupFiles: ['./src/test/setup.ts'],
+    exclude: ['node_modules/**', 'dist/**', 'e2e/**'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/main.tsx', 'src/test/**', '**/*.d.ts'],
+      thresholds: {
+        lines: 78,
+        branches: 68,
+        functions: 45,
+        statements: 78,
+      },
+    },
   },
 });

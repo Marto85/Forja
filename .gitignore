@@ -5,3 +5,6 @@ dist-ssr/
 .DS_Store
 *.log
 tsconfig.tsbuildinfo
+coverage/
+playwright-report/
+test-results/

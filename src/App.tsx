@@ -345,7 +345,7 @@ export function App() {
   };
 
   const handleExportBackup = async () => {
-    const json = await exportDatabaseBackup();
+    const json = await exportDatabaseBackup(db, settings);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -364,6 +364,23 @@ export function App() {
     try {
       const text = await file.text();
       const res = await importDatabaseBackup(text);
+      if (res.settings) {
+        setSettings((prev) => ({
+          ...prev,
+          defaultRestSeconds:
+            typeof res.settings?.defaultRestSeconds === 'number'
+              ? res.settings.defaultRestSeconds
+              : prev.defaultRestSeconds,
+          soundEnabled:
+            typeof res.settings?.soundEnabled === 'boolean'
+              ? res.settings.soundEnabled
+              : prev.soundEnabled,
+          defaultBarWeight:
+            typeof res.settings?.defaultBarWeight === 'number'
+              ? res.settings.defaultBarWeight
+              : prev.defaultBarWeight,
+        }));
+      }
       await loadAll();
       setBackupMessage(
         `Importado: ${res.exercises} ejercicios, ${res.routines} rutinas y ${res.sessions} entrenamientos.`

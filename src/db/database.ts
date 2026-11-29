@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
+  AppSettings,
   Exercise,
   PreviousSetData,
   Routine,
@@ -95,6 +96,10 @@ export async function migrateLegacyKinetixDBIfNeeded(
       if (legacyEx.length > 0) await database.exercises.bulkPut(legacyEx);
       if (legacyRt.length > 0) await database.routines.bulkPut(legacyRt);
       if (legacySs.length > 0) await database.sessions.bulkPut(legacySs);
+      legacy.close();
+      if (typeof indexedDB !== 'undefined' && typeof indexedDB.deleteDatabase === 'function') {
+        indexedDB.deleteDatabase(legacyDbName);
+      }
       return true;
     } finally {
       legacy.close();
@@ -114,6 +119,8 @@ function hasExerciseCatalogChanged(cur: Exercise, def: Exercise): boolean {
     cur.pattern !== def.pattern ||
     cur.trackingType !== def.trackingType ||
     cur.mediaFolder !== def.mediaFolder ||
+    Boolean(cur.unilateral) !== Boolean(def.unilateral) ||
+    Boolean(cur.isCompound) !== Boolean(def.isCompound) ||
     JSON.stringify(cur.aliases ?? []) !== JSON.stringify(def.aliases ?? []) ||
     JSON.stringify(cur.secondarySubzones) !== JSON.stringify(def.secondarySubzones) ||
     JSON.stringify(cur.instructions) !== JSON.stringify(def.instructions)
@@ -259,7 +266,10 @@ export function calculateSessionVolume(
   return Math.round(total);
 }
 
-export async function exportDatabaseBackup(database: ForjaDB = db): Promise<string> {
+export async function exportDatabaseBackup(
+  database: ForjaDB = db,
+  settings?: AppSettings
+): Promise<string> {
   const [exercises, routines, sessions] = await Promise.all([
     database.exercises.toArray(),
     database.routines.toArray(),
@@ -269,6 +279,7 @@ export async function exportDatabaseBackup(database: ForjaDB = db): Promise<stri
     {
       version: 1,
       exportedAt: new Date().toISOString(),
+      ...(settings ? { settings } : {}),
       exercises,
       routines,
       sessions,
@@ -281,9 +292,10 @@ export async function exportDatabaseBackup(database: ForjaDB = db): Promise<stri
 export async function importDatabaseBackup(
   jsonText: string,
   database: ForjaDB = db
-): Promise<{ exercises: number; routines: number; sessions: number }> {
+): Promise<{ exercises: number; routines: number; sessions: number; settings?: AppSettings }> {
   const parsed = JSON.parse(jsonText) as {
     version?: number;
+    settings?: AppSettings;
     exercises?: Exercise[];
     routines?: Routine[];
     sessions?: WorkoutSession[];
@@ -319,5 +331,6 @@ export async function importDatabaseBackup(
     exercises: exercises.length,
     routines: routines.length,
     sessions: sessions.length,
+    ...(parsed.settings && typeof parsed.settings === 'object' ? { settings: parsed.settings } : {}),
   };
 }
