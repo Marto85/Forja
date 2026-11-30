@@ -8,10 +8,20 @@ import type {
 } from '../types/workout';
 import { DEFAULT_EXERCISES } from '../data/exercises';
 
+export interface ExerciseStatsRecord {
+  exerciseId: string;
+  lastSessionId: string;
+  lastStartedAt: number;
+  previousSets: PreviousSetData[];
+  bestWeight: number;
+  updatedAt: number;
+}
+
 export class ForjaDB extends Dexie {
   exercises!: Table<Exercise, string>;
   routines!: Table<Routine, string>;
   sessions!: Table<WorkoutSession, string>;
+  exerciseStats!: Table<ExerciseStatsRecord, string>;
 
   constructor(dbName = 'ForjaDB') {
     super(dbName);
@@ -19,6 +29,12 @@ export class ForjaDB extends Dexie {
       exercises: 'id, name, zone, primarySubzone, equipment, isCustom',
       routines: 'id, name, updatedAt',
       sessions: 'id, startedAt, endedAt, routineId',
+    });
+    this.version(2).stores({
+      exercises: 'id, name, zone, primarySubzone, equipment, isCustom',
+      routines: 'id, name, updatedAt',
+      sessions: 'id, startedAt, endedAt, routineId',
+      exerciseStats: 'exerciseId, updatedAt',
     });
   }
 }
@@ -184,6 +200,125 @@ export async function seedDatabaseIfNeeded(database: ForjaDB = db): Promise<void
   if (routineCount === 0) {
     await database.routines.bulkPut(STARTER_ROUTINES);
   }
+  const statsCount = await database.exerciseStats.count();
+  if (statsCount === 0 && (await database.sessions.count()) > 0) {
+    await rebuildExerciseStats(database);
+  }
+}
+
+/**
+ * Reconstruye la tabla resumen de estadísticas por ejercicio a partir de las sesiones finalizadas.
+ */
+export async function rebuildExerciseStats(
+  database: ForjaDB = db,
+  onlyExerciseIds?: string[]
+): Promise<void> {
+  const targetSet = onlyExerciseIds ? new Set(onlyExerciseIds) : null;
+  const completedSessions = await database.sessions
+    .orderBy('startedAt')
+    .reverse()
+    .filter((s) => Boolean(s.endedAt))
+    .toArray();
+
+  const statsMap = new Map<string, ExerciseStatsRecord>();
+  const now = Date.now();
+
+  for (const session of completedSessions) {
+    for (const ex of session.exercises) {
+      if (targetSet && !targetSet.has(ex.exerciseId)) continue;
+      const completedSets = ex.sets.filter((s) => s.completed);
+      if (completedSets.length === 0) continue;
+
+      let maxWeightInSession = 0;
+      for (const s of completedSets) {
+        if (s.weight !== null && s.weight > maxWeightInSession) {
+          maxWeightInSession = s.weight;
+        }
+      }
+
+      const existing = statsMap.get(ex.exerciseId);
+      if (!existing) {
+        statsMap.set(ex.exerciseId, {
+          exerciseId: ex.exerciseId,
+          lastSessionId: session.id,
+          lastStartedAt: session.startedAt,
+          previousSets: completedSets.map((set) => ({
+            type: set.type,
+            weight: set.weight,
+            reps: set.reps,
+            durationSec: set.durationSec ?? null,
+            distanceKm: set.distanceKm ?? null,
+            date: session.startedAt,
+          })),
+          bestWeight: maxWeightInSession,
+          updatedAt: now,
+        });
+      } else if (maxWeightInSession > existing.bestWeight) {
+        existing.bestWeight = maxWeightInSession;
+      }
+    }
+  }
+
+  if (targetSet) {
+    const toDelete = Array.from(targetSet).filter((id) => !statsMap.has(id));
+    await database.transaction('rw', database.exerciseStats, async () => {
+      if (toDelete.length > 0) await database.exerciseStats.bulkDelete(toDelete);
+      if (statsMap.size > 0) await database.exerciseStats.bulkPut(Array.from(statsMap.values()));
+    });
+  } else {
+    await database.transaction('rw', database.exerciseStats, async () => {
+      await database.exerciseStats.clear();
+      if (statsMap.size > 0) await database.exerciseStats.bulkPut(Array.from(statsMap.values()));
+    });
+  }
+}
+
+/**
+ * Actualiza en O(1) las estadísticas cacheadas al finalizar una sesión.
+ */
+export async function updateExerciseStatsForSession(
+  session: WorkoutSession,
+  database: ForjaDB = db
+): Promise<void> {
+  if (!session.endedAt) return;
+  const now = Date.now();
+  const updates: ExerciseStatsRecord[] = [];
+
+  for (const ex of session.exercises) {
+    const completedSets = ex.sets.filter((s) => s.completed);
+    if (completedSets.length === 0) continue;
+
+    let sessionBest = 0;
+    for (const s of completedSets) {
+      if (s.weight !== null && s.weight > sessionBest) {
+        sessionBest = s.weight;
+      }
+    }
+
+    const prev = await database.exerciseStats.get(ex.exerciseId);
+    const isNewer = !prev || session.startedAt >= prev.lastStartedAt;
+    updates.push({
+      exerciseId: ex.exerciseId,
+      lastSessionId: isNewer ? session.id : prev.lastSessionId,
+      lastStartedAt: isNewer ? session.startedAt : prev.lastStartedAt,
+      previousSets: isNewer
+        ? completedSets.map((set) => ({
+            type: set.type,
+            weight: set.weight,
+            reps: set.reps,
+            durationSec: set.durationSec ?? null,
+            distanceKm: set.distanceKm ?? null,
+            date: session.startedAt,
+          }))
+        : prev.previousSets,
+      bestWeight: Math.max(prev?.bestWeight ?? 0, sessionBest),
+      updatedAt: now,
+    });
+  }
+
+  if (updates.length > 0) {
+    await database.exerciseStats.bulkPut(updates);
+  }
 }
 
 /**
@@ -194,6 +329,9 @@ export async function getPreviousSetsForExercise(
   exerciseId: string,
   database: ForjaDB = db
 ): Promise<PreviousSetData[]> {
+  const cached = await database.exerciseStats.get(exerciseId);
+  if (cached) return cached.previousSets;
+
   const completedSessions = await database.sessions
     .orderBy('startedAt')
     .reverse()
@@ -230,6 +368,11 @@ export async function getBestWeightForExercise(
   const exMeta = (await database.exercises.get(exerciseId)) ?? DEFAULT_EXERCISES_MAP[exerciseId];
   const trackingType = exMeta?.trackingType ?? 'weight_reps';
   if (trackingType !== 'weight_reps') return 0;
+
+  const cached = await database.exerciseStats.get(exerciseId);
+  if (cached && (!excludeSessionId || cached.lastSessionId !== excludeSessionId)) {
+    return cached.bestWeight;
+  }
 
   const completedSessions = await database.sessions
     .filter((s) => Boolean(s.endedAt) && s.id !== excludeSessionId)
@@ -327,6 +470,9 @@ export async function importDatabaseBackup(
     if (routines.length > 0) await database.routines.bulkPut(routines);
     if (sessions.length > 0) await database.sessions.bulkPut(sessions);
   });
+  if (sessions.length > 0) {
+    await rebuildExerciseStats(database);
+  }
 
   return {
     exercises: exercises.length,

@@ -10,6 +10,8 @@ import {
   exportDatabaseBackup,
   importDatabaseBackup,
   migrateLegacyKinetixDBIfNeeded,
+  updateExerciseStatsForSession,
+  rebuildExerciseStats,
 } from '../db/database';
 import { getExerciseProgressPoints } from '../utils/fitnessMetrics';
 import { DEFAULT_EXERCISES } from '../data/exercises';
@@ -286,5 +288,49 @@ describe('Forja Database & Catalog', () => {
       defaultBarWeight: 15,
     });
     freshDb.close();
+  });
+
+  it('mantiene sincronizada la tabla exerciseStats y reconstruye al borrar o sembrar', async () => {
+    const s1: WorkoutSession = {
+      id: 'stat-s1',
+      name: 'Sesión 1',
+      startedAt: 1000,
+      endedAt: 2000,
+      exercises: [
+        {
+          id: 'le-1',
+          exerciseId: 'ex-press-banca-barra',
+          restSeconds: 90,
+          sets: [{ id: 'st-1', setNumber: 1, type: 'normal', weight: 90, reps: 5, completed: true }],
+        },
+      ],
+    };
+    const s2: WorkoutSession = {
+      id: 'stat-s2',
+      name: 'Sesión 2',
+      startedAt: 3000,
+      endedAt: 4000,
+      exercises: [
+        {
+          id: 'le-2',
+          exerciseId: 'ex-press-banca-barra',
+          restSeconds: 90,
+          sets: [{ id: 'st-2', setNumber: 1, type: 'normal', weight: 80, reps: 8, completed: true }],
+        },
+      ],
+    };
+
+    await testDb.sessions.bulkPut([s1, s2]);
+    await updateExerciseStatsForSession(s1, testDb);
+    await updateExerciseStatsForSession(s2, testDb);
+
+    const record = await testDb.exerciseStats.get('ex-press-banca-barra');
+    expect(record?.bestWeight).toBe(90);
+    expect(record?.previousSets[0]?.weight).toBe(80);
+    expect(await getBestWeightForExercise('ex-press-banca-barra', undefined, testDb)).toBe(90);
+
+    await testDb.sessions.delete('stat-s1');
+    await rebuildExerciseStats(testDb, ['ex-press-banca-barra']);
+    expect(await getBestWeightForExercise('ex-press-banca-barra', undefined, testDb)).toBe(80);
   });
 });

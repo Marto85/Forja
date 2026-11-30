@@ -5,7 +5,9 @@ import {
   db,
   exportDatabaseBackup,
   importDatabaseBackup,
+  rebuildExerciseStats,
   seedDatabaseIfNeeded,
+  updateExerciseStatsForSession,
 } from './db/database';
 import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { ExerciseDetailModal } from './components/ExerciseDetailModal';
@@ -32,6 +34,7 @@ type TabId = 'train' | 'exercises' | 'history' | 'settings';
 
 const ACTIVE_SESSION_STORAGE_KEY = 'forja_active_session_v1';
 const SETTINGS_STORAGE_KEY = 'forja_settings_v1';
+const SYNC_TARGET_BUILD_KEY = 'forja_sync_prev_build_v1';
 
 const LEGACY_LOCAL_STORAGE_PAIRS: ReadonlyArray<[string, string]> = [
   ['kinetix_active_session_v1', ACTIVE_SESSION_STORAGE_KEY],
@@ -132,7 +135,20 @@ export function App() {
   } | null>(null);
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
   const [syncingApp, setSyncingApp] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [syncMessage, setSyncMessage] = useState<string | null>(() => {
+    try {
+      const prevBuild = sessionStorage.getItem(SYNC_TARGET_BUILD_KEY);
+      if (prevBuild) {
+        sessionStorage.removeItem(SYNC_TARGET_BUILD_KEY);
+        if (APP_BUILD_ID !== 'dev' && prevBuild === APP_BUILD_ID) {
+          return 'No se pudo aplicar la actualización.';
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  });
   const [updateAvailable, setUpdateAvailable] = useState(false);
 
   const checkOrRequestStoragePersistence = async (): Promise<boolean | null> => {
@@ -265,6 +281,11 @@ export function App() {
     setSyncMessage(null);
     const status = await syncAppVersion();
     if (status === 'updated') {
+      try {
+        sessionStorage.setItem(SYNC_TARGET_BUILD_KEY, APP_BUILD_ID);
+      } catch {
+        // Ignore storage errors in private browsing
+      }
       setSyncMessage('Nueva versión lista. Recargando...');
       window.location.reload();
       return;
@@ -431,6 +452,7 @@ export function App() {
 
   const handleFinishSession = async (finalSession: WorkoutSession) => {
     await db.sessions.put(finalSession);
+    await updateExerciseStatsForSession(finalSession);
     setActiveSession(null);
     await loadAll();
     if (storagePersisted === false) {
@@ -478,7 +500,9 @@ export function App() {
       message: `Se borrará "${session.name}" del historial y de tus estadísticas de volumen.`,
       confirmLabel: 'Eliminar',
       onConfirm: async () => {
+        const affectedIds = session.exercises.map((e) => e.exerciseId);
         await db.sessions.delete(session.id);
+        await rebuildExerciseStats(db, affectedIds);
         setPendingConfirm(null);
         await loadAll();
       },

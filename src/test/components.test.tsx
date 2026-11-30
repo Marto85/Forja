@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MUSCLE_ZONES } from '../data/muscleHierarchy';
 import { DEFAULT_EXERCISES } from '../data/exercises';
 import { DEFAULT_EXERCISES_MAP } from '../db/database';
@@ -209,7 +209,7 @@ describe('ActiveWorkoutView rest timer', () => {
     vi.useRealTimers();
   });
 
-  it('restaura el temporizador de descanso desde localStorage y permite cerrarlo', () => {
+  it('restaura el temporizador de descanso desde localStorage y permite cerrarlo', async () => {
     const now = Date.now();
     vi.setSystemTime(now);
     localStorage.setItem('forja_rest_end_v1', String(now + 45_000));
@@ -221,19 +221,21 @@ describe('ActiveWorkoutView rest timer', () => {
       exercises: [],
     };
 
-    render(
-      <ActiveWorkoutView
-        session={session}
-        exercisesMap={DEFAULT_EXERCISES_MAP}
-        settings={{ defaultRestSeconds: 90, soundEnabled: false, defaultBarWeight: 20 }}
-        onToggleSound={vi.fn()}
-        onUpdateSession={vi.fn()}
-        onFinishSession={vi.fn().mockResolvedValue(undefined)}
-        onCancelSession={vi.fn()}
-        onOpenExercisePicker={vi.fn()}
-        onInspectExercise={vi.fn()}
-      />
-    );
+    await act(async () => {
+      render(
+        <ActiveWorkoutView
+          session={session}
+          exercisesMap={DEFAULT_EXERCISES_MAP}
+          settings={{ defaultRestSeconds: 90, soundEnabled: false, defaultBarWeight: 20 }}
+          onToggleSound={vi.fn()}
+          onUpdateSession={vi.fn()}
+          onFinishSession={vi.fn().mockResolvedValue(undefined)}
+          onCancelSession={vi.fn()}
+          onOpenExercisePicker={vi.fn()}
+          onInspectExercise={vi.fn()}
+        />
+      );
+    });
 
     expect(screen.getByText('0:45')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Saltar descanso/i }));
@@ -241,7 +243,7 @@ describe('ActiveWorkoutView rest timer', () => {
     expect(localStorage.getItem('forja_rest_end_v1')).toBeNull();
   });
 
-  it('genera series de calentamiento progresivo con el botón + Calent.', () => {
+  it('genera series de calentamiento progresivo con el botón + Calent.', async () => {
     const onUpdateSession = vi.fn();
     const session: WorkoutSession = {
       id: 's-wu',
@@ -257,19 +259,21 @@ describe('ActiveWorkoutView rest timer', () => {
       ],
     };
 
-    render(
-      <ActiveWorkoutView
-        session={session}
-        exercisesMap={DEFAULT_EXERCISES_MAP}
-        settings={{ defaultRestSeconds: 90, soundEnabled: false, defaultBarWeight: 20 }}
-        onToggleSound={vi.fn()}
-        onUpdateSession={onUpdateSession}
-        onFinishSession={vi.fn().mockResolvedValue(undefined)}
-        onCancelSession={vi.fn()}
-        onOpenExercisePicker={vi.fn()}
-        onInspectExercise={vi.fn()}
-      />
-    );
+    await act(async () => {
+      render(
+        <ActiveWorkoutView
+          session={session}
+          exercisesMap={DEFAULT_EXERCISES_MAP}
+          settings={{ defaultRestSeconds: 90, soundEnabled: false, defaultBarWeight: 20 }}
+          onToggleSound={vi.fn()}
+          onUpdateSession={onUpdateSession}
+          onFinishSession={vi.fn().mockResolvedValue(undefined)}
+          onCancelSession={vi.fn()}
+          onOpenExercisePicker={vi.fn()}
+          onInspectExercise={vi.fn()}
+        />
+      );
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /Agregar series de calentamiento/i }));
     expect(onUpdateSession).toHaveBeenCalled();
@@ -372,22 +376,24 @@ describe('HistoryView & ExercisePickerModal', () => {
     expect(urls[0]).toMatch(/^\/exercises\/.+\/thumb\.webp$/);
   });
 
-  it('muestra tarjeta de fotos offline y versión en SettingsView', () => {
+  it('muestra tarjeta de fotos offline y versión en SettingsView', async () => {
     const onWarm = vi.fn();
-    render(
-      <SettingsView
-        isStandalone={true}
-        settings={{ defaultRestSeconds: 90, soundEnabled: true, defaultBarWeight: 20 }}
-        backupMessage={null}
-        buildId="2026-11-30T11:00:00.000Z"
-        offlineMedia={{ cached: 120, total: 642, downloading: false, swActive: true }}
-        onWarmOfflineMedia={onWarm}
-        onSyncApp={vi.fn()}
-        onUpdateSettings={vi.fn()}
-        onExportBackup={vi.fn()}
-        onImportBackup={vi.fn()}
-      />
-    );
+    await act(async () => {
+      render(
+        <SettingsView
+          isStandalone={true}
+          settings={{ defaultRestSeconds: 90, soundEnabled: true, defaultBarWeight: 20 }}
+          backupMessage={null}
+          buildId="2026-11-30T11:00:00.000Z"
+          offlineMedia={{ cached: 120, total: 642, downloading: false, swActive: true }}
+          onWarmOfflineMedia={onWarm}
+          onSyncApp={vi.fn()}
+          onUpdateSettings={vi.fn()}
+          onExportBackup={vi.fn()}
+          onImportBackup={vi.fn()}
+        />
+      );
+    });
 
     expect(screen.getByText('Fotos offline: 120 / 642')).toBeInTheDocument();
     expect(screen.getByText(/Versión: 2026-11-30 11:00/i)).toBeInTheDocument();

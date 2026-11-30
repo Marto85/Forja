@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from '../App';
 import { db } from '../db/database';
@@ -152,5 +152,31 @@ describe('Forja App Integration', () => {
     await waitFor(() => {
       expect(screen.getByText('Iniciar Entrenamiento Libre')).toBeInTheDocument();
     });
+  });
+
+  it('muestra aviso de nueva versión cuando hay un SW en espera', async () => {
+    const origSW = navigator.serviceWorker;
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        controller: {},
+        getRegistration: vi.fn().mockResolvedValue({
+          waiting: {},
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+
+    try {
+      render(<App />);
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Hay una versión nueva/i })).toBeInTheDocument();
+      });
+    } finally {
+      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: origSW });
+    }
   });
 });
