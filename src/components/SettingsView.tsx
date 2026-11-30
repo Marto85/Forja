@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Smartphone, Upload } from 'lucide-react';
+import { Download, RefreshCw, Smartphone, Upload } from 'lucide-react';
 import type { AppSettings } from '../types/workout';
 import type { OfflineMediaStatus } from '../utils/offlineMediaCache';
 
@@ -9,6 +9,9 @@ interface SettingsViewProps {
   backupMessage: string | null;
   storagePersisted?: boolean | null;
   offlineMedia?: OfflineMediaStatus;
+  syncingApp?: boolean;
+  syncMessage?: string | null;
+  onSyncApp?: () => void;
   onWarmOfflineMedia?: () => void;
   onRequestStoragePersistence?: () => void;
   onUpdateSettings: (updater: (prev: AppSettings) => AppSettings) => void;
@@ -22,6 +25,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   backupMessage,
   storagePersisted,
   offlineMedia,
+  syncingApp = false,
+  syncMessage = null,
+  onSyncApp,
   onWarmOfflineMedia,
   onRequestStoragePersistence,
   onUpdateSettings,
@@ -257,12 +263,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 />
               </div>
             )}
-            <div className="text-zinc-400">
-              Modo offline:{' '}
-              <strong className={offlineMedia.swActive ? 'text-emerald-400' : 'text-amber-400'}>
-                {offlineMedia.swActive ? 'Service Worker activo' : 'Esperando activación (recargá una vez)'}
-              </strong>
+            <div className="flex items-center justify-between gap-2 text-zinc-400">
+              <span>
+                Modo offline:{' '}
+                <strong className={offlineMedia.swActive ? 'text-emerald-400' : 'text-amber-400'}>
+                  {offlineMedia.swActive ? 'Service Worker activo' : 'Esperando activación (recargá una vez)'}
+                </strong>
+              </span>
+              {onSyncApp && (
+                <button
+                  type="button"
+                  onClick={onSyncApp}
+                  disabled={syncingApp}
+                  className="min-h-[36px] px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-zinc-100 font-semibold flex items-center gap-1.5 shrink-0"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncingApp ? 'animate-spin' : ''}`} />
+                  {syncingApp ? 'Sincronizando...' : 'Sincronizar'}
+                </button>
+              )}
             </div>
+            {syncMessage && <p className="text-xs text-blue-300 font-medium">{syncMessage}</p>}
+          </div>
+        )}
+        {(!offlineMedia || offlineMedia.total === 0) && onSyncApp && (
+          <div className="pt-2 border-t border-zinc-800/80 space-y-1.5">
+            <button
+              type="button"
+              onClick={onSyncApp}
+              disabled={syncingApp}
+              className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-xs font-semibold text-zinc-100 flex items-center justify-center gap-1.5"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncingApp ? 'animate-spin' : ''}`} />
+              {syncingApp ? 'Sincronizando...' : 'Sincronizar actualización'}
+            </button>
+            {syncMessage && <p className="text-xs text-blue-300 font-medium">{syncMessage}</p>}
           </div>
         )}
         {storagePersisted !== null && storagePersisted !== undefined && (

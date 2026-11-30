@@ -107,3 +107,60 @@ export async function warmOfflineMediaCache(
     return 0;
   }
 }
+
+export type AppSyncStatus = 'updated' | 'up_to_date' | 'offline' | 'unsupported';
+
+/**
+ * Fuerza la comprobación de una nueva versión del Service Worker en el servidor
+ * y espera su activación para aplicar deploys recientes sin desinstalar la PWA.
+ */
+export async function syncAppVersion(): Promise<AppSyncStatus> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return 'unsupported';
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return 'unsupported';
+
+    const prevScriptUrl = reg.active?.scriptURL ?? null;
+    let controllerChanged = false;
+    const onController = () => {
+      controllerChanged = true;
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onController, { once: true });
+
+    await reg.update();
+
+    const pending = reg.installing ?? reg.waiting;
+    if (pending) {
+      await new Promise<void>((resolve) => {
+        let resolved = false;
+        const finish = () => {
+          if (!resolved) {
+            resolved = true;
+            resolve();
+          }
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
+        pending.addEventListener('statechange', () => {
+          if (pending.state === 'activated' || pending.state === 'redundant') {
+            finish();
+          }
+        });
+        setTimeout(finish, 8_000);
+      });
+      navigator.serviceWorker.removeEventListener('controllerchange', onController);
+      return 'updated';
+    }
+
+    navigator.serviceWorker.removeEventListener('controllerchange', onController);
+    if (
+      controllerChanged ||
+      (reg.active?.scriptURL && prevScriptUrl && reg.active.scriptURL !== prevScriptUrl)
+    ) {
+      return 'updated';
+    }
+    return 'up_to_date';
+  } catch {
+    return 'unsupported';
+  }
+}

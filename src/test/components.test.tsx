@@ -114,6 +114,7 @@ describe('SettingsView', () => {
     });
 
     const onRequestPersist = vi.fn();
+    const onSyncApp = vi.fn();
     const onUpdateSettings = vi.fn();
     const settings: AppSettings = {
       defaultRestSeconds: 90,
@@ -127,6 +128,8 @@ describe('SettingsView', () => {
         settings={settings}
         backupMessage={null}
         storagePersisted={false}
+        syncMessage="Ya tenés la última versión instalada."
+        onSyncApp={onSyncApp}
         onRequestStoragePersistence={onRequestPersist}
         onUpdateSettings={onUpdateSettings}
         onExportBackup={vi.fn()}
@@ -141,6 +144,10 @@ describe('SettingsView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Proteger' }));
     expect(onRequestPersist).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Sincronizar/i }));
+    expect(onSyncApp).toHaveBeenCalled();
+    expect(screen.getByText('Ya tenés la última versión instalada.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Activado' }));
     expect(onUpdateSettings).toHaveBeenCalled();

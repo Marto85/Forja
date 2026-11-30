@@ -21,6 +21,7 @@ import {
   getAllExerciseMediaUrls,
   getOfflineMediaCount,
   isServiceWorkerControlling,
+  syncAppVersion,
   warmOfflineMediaCache,
   type OfflineMediaStatus,
 } from './utils/offlineMediaCache';
@@ -128,6 +129,8 @@ export function App() {
     onConfirm: () => void;
   } | null>(null);
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
+  const [syncingApp, setSyncingApp] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const checkOrRequestStoragePersistence = async (): Promise<boolean | null> => {
     if (!('storage' in navigator)) return null;
@@ -241,6 +244,27 @@ export function App() {
       downloading: false,
       swActive: swAfter,
     });
+  };
+
+  const handleSyncApp = async () => {
+    if (syncingApp) return;
+    setSyncingApp(true);
+    setSyncMessage(null);
+    const status = await syncAppVersion();
+    if (status === 'updated') {
+      setSyncMessage('Nueva versión lista. Recargando...');
+      window.location.reload();
+      return;
+    }
+    if (status === 'up_to_date') {
+      await handleWarmOfflineMedia();
+      setSyncMessage('Ya tenés la última versión instalada.');
+    } else if (status === 'offline') {
+      setSyncMessage('Sin conexión. Conectate a Wi-Fi o datos para sincronizar.');
+    } else {
+      setSyncMessage('Actualizá la página para comprobar cambios.');
+    }
+    setSyncingApp(false);
   };
 
   useEffect(() => {
@@ -569,6 +593,9 @@ export function App() {
                 backupMessage={backupMessage}
                 storagePersisted={storagePersisted}
                 offlineMedia={offlineMedia}
+                syncingApp={syncingApp}
+                syncMessage={syncMessage}
+                onSyncApp={handleSyncApp}
                 onWarmOfflineMedia={handleWarmOfflineMedia}
                 onRequestStoragePersistence={requestStoragePersistence}
                 onUpdateSettings={setSettings}
