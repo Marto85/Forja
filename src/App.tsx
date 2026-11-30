@@ -17,6 +17,13 @@ import { TrainView } from './components/TrainView';
 import { ExercisesLibraryView } from './components/ExercisesLibraryView';
 import { HistoryView } from './components/HistoryView';
 import { SettingsView } from './components/SettingsView';
+import {
+  getAllExerciseMediaUrls,
+  getOfflineMediaCount,
+  isServiceWorkerControlling,
+  warmOfflineMediaCache,
+  type OfflineMediaStatus,
+} from './utils/offlineMediaCache';
 
 type TabId = 'train' | 'exercises' | 'history' | 'settings';
 
@@ -147,6 +154,12 @@ export function App() {
   const [pickerCallback, setPickerCallback] = useState<((exList: Exercise[]) => void) | null>(null);
   const [editingRoutine, setEditingRoutine] = useState<Routine | 'new' | null>(null);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  const [offlineMedia, setOfflineMedia] = useState<OfflineMediaStatus>({
+    cached: 0,
+    total: 0,
+    downloading: false,
+    swActive: false,
+  });
 
   useEffect(() => {
     try {
@@ -206,6 +219,66 @@ export function App() {
       active = false;
     };
   }, []);
+
+  const mediaUrls = useMemo(() => getAllExerciseMediaUrls(exercises), [exercises]);
+
+  const handleWarmOfflineMedia = async () => {
+    if (mediaUrls.length === 0) return;
+    const swActive = await isServiceWorkerControlling();
+    setOfflineMedia((prev) => ({
+      ...prev,
+      total: mediaUrls.length,
+      downloading: true,
+      swActive,
+    }));
+    const finalCount = await warmOfflineMediaCache(mediaUrls, (cached, total) => {
+      setOfflineMedia((prev) => ({ ...prev, cached, total }));
+    });
+    const swAfter = await isServiceWorkerControlling();
+    setOfflineMedia({
+      cached: finalCount,
+      total: mediaUrls.length,
+      downloading: false,
+      swActive: swAfter,
+    });
+  };
+
+  useEffect(() => {
+    if (!ready || mediaUrls.length === 0) return;
+    let active = true;
+    const syncCache = async () => {
+      const [swActive, cached] = await Promise.all([
+        isServiceWorkerControlling(),
+        getOfflineMediaCount(mediaUrls),
+      ]);
+      if (!active) return;
+      setOfflineMedia({
+        cached,
+        total: mediaUrls.length,
+        downloading: false,
+        swActive,
+      });
+      if (cached < mediaUrls.length && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        setOfflineMedia((prev) => ({ ...prev, downloading: true }));
+        const finalCount = await warmOfflineMediaCache(mediaUrls, (done, total) => {
+          if (!active) return;
+          setOfflineMedia((prev) => ({ ...prev, cached: done, total }));
+        });
+        if (!active) return;
+        const swAfter = await isServiceWorkerControlling();
+        setOfflineMedia({
+          cached: finalCount,
+          total: mediaUrls.length,
+          downloading: false,
+          swActive: swAfter,
+        });
+      }
+    };
+    void syncCache();
+    return () => {
+      active = false;
+    };
+  }, [ready, mediaUrls]);
 
   const exercisesMap = useMemo(() => {
     const map: Record<string, Exercise> = {};
@@ -482,6 +555,8 @@ export function App() {
                 settings={settings}
                 backupMessage={backupMessage}
                 storagePersisted={storagePersisted}
+                offlineMedia={offlineMedia}
+                onWarmOfflineMedia={handleWarmOfflineMedia}
                 onRequestStoragePersistence={requestStoragePersistence}
                 onUpdateSettings={setSettings}
                 onExportBackup={handleExportBackup}

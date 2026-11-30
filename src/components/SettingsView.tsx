@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Smartphone, Upload } from 'lucide-react';
 import type { AppSettings } from '../types/workout';
+import type { OfflineMediaStatus } from '../utils/offlineMediaCache';
 
 interface SettingsViewProps {
   isStandalone: boolean;
   settings: AppSettings;
   backupMessage: string | null;
   storagePersisted?: boolean | null;
+  offlineMedia?: OfflineMediaStatus;
+  onWarmOfflineMedia?: () => void;
   onRequestStoragePersistence?: () => void;
   onUpdateSettings: (updater: (prev: AppSettings) => AppSettings) => void;
   onExportBackup: () => void;
@@ -18,6 +21,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   backupMessage,
   storagePersisted,
+  offlineMedia,
+  onWarmOfflineMedia,
   onRequestStoragePersistence,
   onUpdateSettings,
   onExportBackup,
@@ -212,6 +217,54 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </label>
         </div>
         {backupMessage && <p className="text-xs text-emerald-400 font-medium">{backupMessage}</p>}
+        {offlineMedia && offlineMedia.total > 0 && (
+          <div className="pt-2 border-t border-zinc-800/80 space-y-2 text-[11px]">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={
+                  offlineMedia.cached >= offlineMedia.total
+                    ? 'text-emerald-400 font-medium'
+                    : 'text-zinc-300'
+                }
+              >
+                {offlineMedia.downloading
+                  ? `Descargando fotos offline: ${offlineMedia.cached} / ${offlineMedia.total}...`
+                  : offlineMedia.cached >= offlineMedia.total
+                  ? `Fotos offline listas (${offlineMedia.cached} / ${offlineMedia.total})`
+                  : `Fotos offline: ${offlineMedia.cached} / ${offlineMedia.total}`}
+              </span>
+              {offlineMedia.cached < offlineMedia.total &&
+                !offlineMedia.downloading &&
+                onWarmOfflineMedia && (
+                  <button
+                    type="button"
+                    onClick={onWarmOfflineMedia}
+                    className="min-h-[36px] px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold shrink-0"
+                  >
+                    Descargar fotos
+                  </button>
+                )}
+            </div>
+            {offlineMedia.total > 0 && (
+              <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    offlineMedia.cached >= offlineMedia.total ? 'bg-emerald-500' : 'bg-blue-500'
+                  }`}
+                  style={{
+                    width: `${Math.min(100, Math.round((offlineMedia.cached / offlineMedia.total) * 100))}%`,
+                  }}
+                />
+              </div>
+            )}
+            <div className="text-zinc-400">
+              Modo offline:{' '}
+              <strong className={offlineMedia.swActive ? 'text-emerald-400' : 'text-amber-400'}>
+                {offlineMedia.swActive ? 'Service Worker activo' : 'Esperando activación (recargá una vez)'}
+              </strong>
+            </div>
+          </div>
+        )}
         {storagePersisted !== null && storagePersisted !== undefined && (
           <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px]">
             <span className={storagePersisted ? 'text-emerald-400' : 'text-amber-400'}>

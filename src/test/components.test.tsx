@@ -12,6 +12,7 @@ import { ActiveWorkoutView } from '../components/ActiveWorkoutView';
 import { HistoryView } from '../components/HistoryView';
 import { ExercisePickerModal } from '../components/ExercisePickerModal';
 import { playRestCompleteBeep, unlockAudioContext } from '../utils/audio';
+import { getAllExerciseMediaUrls } from '../utils/offlineMediaCache';
 
 describe('MuscleAnatomySVG', () => {
   it('resalta al menos una figura SVG para cada subzona definida en MUSCLE_ZONES', () => {
@@ -341,5 +342,11 @@ describe('HistoryView & ExercisePickerModal', () => {
     const searchInput = screen.getByPlaceholderText(/Buscar ejercicio/i);
     fireEvent.change(searchInput, { target: { value: 'face pull' } });
     expect(screen.getByText('Face Pull con Soga (Polea)')).toBeInTheDocument();
+  });
+
+  it('genera lista única de URLs WebP para caché offline', () => {
+    const urls = getAllExerciseMediaUrls(DEFAULT_EXERCISES);
+    expect(urls.length).toBeGreaterThan(600);
+    expect(urls[0]).toMatch(/^\/exercises\/.+\/thumb\.webp$/);
   });
 });

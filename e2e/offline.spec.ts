@@ -7,22 +7,32 @@ test('funciona completamente offline tras precachear el Service Worker', async (
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Entrenamiento Libre' })).toBeVisible();
 
-  // Esperar a que el Service Worker termine de precachear las entradas (incluyendo fotos)
-  await page.waitForFunction(
-    async () => {
-      if (!('serviceWorker' in navigator) || !('caches' in window)) return false;
-      const reg = await navigator.serviceWorker.ready;
-      if (!reg.active) return false;
-      const keys = await caches.keys();
-      const precacheKey = keys.find((k) => k.includes('precache'));
-      if (!precacheKey) return false;
-      const cache = await caches.open(precacheKey);
-      const entries = await cache.keys();
-      return entries.length >= 200;
-    },
-    undefined,
-    { timeout: 25_000 }
-  );
+  // Esperar a que el Service Worker esté activo, precachee el shell/anatomía y descargue fotos offline
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          if (!('serviceWorker' in navigator) || !('caches' in window)) return false;
+          const reg = await navigator.serviceWorker.ready;
+          if (!reg.active || !navigator.serviceWorker.controller) return false;
+          const keys = await caches.keys();
+          const precacheKey = keys.find((k) => k.includes('precache'));
+          if (!precacheKey) return false;
+          const precache = await caches.open(precacheKey);
+          const precacheEntries = await precache.keys();
+          if (precacheEntries.length < 5) return false;
+
+          const mediaCache = await caches.open('forja-exercises-media-v1');
+          const mediaEntries = await mediaCache.keys();
+          return (
+            mediaEntries.length >= 620 &&
+            Boolean(await caches.match('/exercises/Barbell_Bench_Press_-_Medium_Grip/0.webp')) &&
+            Boolean(await caches.match('/exercises/Barbell_Bench_Press_-_Medium_Grip/1.webp'))
+          );
+        }),
+      { timeout: 30_000 }
+    )
+    .toBe(true);
 
   // Activar modo avión (offline) y recargar
   await context.setOffline(true);
