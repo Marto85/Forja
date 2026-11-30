@@ -472,17 +472,30 @@ export function App() {
     e.target.value = '';
   };
 
+  const hasOpenModal = Boolean(
+    editingRoutine || pickerCallback || inspectedExercise || pendingConfirm || completedSummary
+  );
+
+  useEffect(() => {
+    if (!hasOpenModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [hasOpenModal]);
+
   if (!ready) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-zinc-400 flex items-center justify-center text-sm">
+      <div className="min-h-dvh bg-zinc-950 text-zinc-400 flex items-center justify-center text-sm">
         Cargando Forja...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex justify-center">
-      <div className="w-full max-w-lg min-h-screen flex flex-col px-4 pt-4 pb-24 relative">
+    <div className="min-h-dvh bg-zinc-950 text-zinc-100 flex justify-center">
+      <div className="w-full max-w-lg min-h-dvh flex flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] relative">
         {!activeSession && (
           <header className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2.5">
@@ -567,7 +580,7 @@ export function App() {
         )}
 
         {!activeSession && (
-          <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/80 px-2 py-2 grid grid-cols-4 gap-1 z-20">
+          <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/80 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 z-20">
             <button
               type="button"
               onClick={() => setActiveTab('train')}

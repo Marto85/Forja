@@ -110,7 +110,7 @@ export const TrainView: React.FC<TrainViewProps> = ({
                       </span>
                     ))}
                     <span className="text-[11px] text-zinc-400 px-1.5 py-0.5">
-                      {rt.items.length} ejercicios
+                      {rt.items.length} {rt.items.length === 1 ? 'ejercicio' : 'ejercicios'}
                     </span>
                   </div>
 

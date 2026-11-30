@@ -81,7 +81,7 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
         aria-modal="true"
         aria-label={initialRoutine ? 'Editar Rutina' : 'Nueva Rutina'}
         onSubmit={handleSubmit}
-        className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl h-[88vh] flex flex-col"
+        className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl h-[88dvh] flex flex-col"
       >
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800">
           <h2 className="text-base font-bold text-zinc-100">
@@ -97,7 +97,7 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
           <div className="space-y-3">
             <div>
               <label className="block text-xs font-medium text-zinc-400 mb-1">
@@ -238,7 +238,7 @@ export const RoutineBuilderModal: React.FC<RoutineBuilderModalProps> = ({
           </div>
         </div>
 
-        <div className="p-4 border-t border-zinc-800">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-zinc-800">
           <button
             type="submit"
             disabled={!name.trim() || items.length === 0}

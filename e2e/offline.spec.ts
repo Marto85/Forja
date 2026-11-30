@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.describe.configure({ mode: 'serial' });
+
 test('funciona completamente offline tras precachear el Service Worker', async ({
   page,
   context,
@@ -73,4 +75,37 @@ test('funciona completamente offline tras precachear el Service Worker', async (
   await expect(page.getByRole('button', { name: 'Finalizar' })).toBeVisible();
   await page.getByRole('button', { name: 'Finalizar' }).click();
   await expect(page.getByText(/¡Entrenamiento Completado!/i)).toBeVisible();
+});
+
+test('instala el Service Worker y funciona offline aunque una foto devuelva 503', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60_000);
+  await context.route('**/exercises/Zottman_Curl/thumb.webp', (route) =>
+    route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' })
+  );
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Entrenamiento Libre' })).toBeVisible();
+
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          if (!('serviceWorker' in navigator) || !('caches' in window)) return false;
+          const reg = await navigator.serviceWorker.ready;
+          if (!reg.active || !navigator.serviceWorker.controller) return false;
+          const mediaCache = await caches.open('forja-exercises-media-v1');
+          const entries = await mediaCache.keys();
+          const failedCached = await mediaCache.match('/exercises/Zottman_Curl/thumb.webp');
+          return entries.length >= 600 && !failedCached;
+        }),
+      { timeout: 45_000 }
+    )
+    .toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Entrenamiento Libre' })).toBeVisible();
 });

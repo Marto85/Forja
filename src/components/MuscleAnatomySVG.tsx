@@ -1,10 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { MuscleSubzoneId } from '../types/workout';
 
 interface MuscleAnatomySVGProps {
   primary: MuscleSubzoneId;
   secondary?: MuscleSubzoneId[];
 }
+
+const SilhouetteFallback: React.FC = () => (
+  <g fill="#27272a" stroke="#3f3f46" strokeWidth="1">
+    <circle cx="100" cy="24" r="11" />
+    <path d="M84 40 Q100 36 116 40 L126 52 L134 98 L125 100 L118 66 L116 108 L119 182 L106 182 L101 124 L99 124 L94 182 L81 182 L84 108 L82 66 L75 100 L66 98 L74 52 Z" />
+  </g>
+);
 
 /**
  * Mapa anatómico de frente y espalda usando ilustraciones écorché reales
@@ -15,6 +22,9 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
   primary,
   secondary = [],
 }) => {
+  const [frontFailed, setFrontFailed] = useState(false);
+  const [backFailed, setBackFailed] = useState(false);
+
   const getColor = (ids: MuscleSubzoneId[]) => {
     if (ids.includes(primary)) return 'rgba(239, 68, 68, 0.55)'; // rojo muscular
     if (ids.some((id) => secondary.includes(id))) return 'rgba(245, 158, 11, 0.45)'; // ámbar sobrio
@@ -28,15 +38,20 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
         <div className="flex flex-col items-center">
           <div className="w-full aspect-square rounded-xl bg-zinc-900 overflow-hidden border border-zinc-800 relative">
             <svg viewBox="0 0 200 200" className="w-full h-full" aria-label="Mapa muscular frontal">
-              <image
-                href="/anatomy/front.jpg"
-                x="0"
-                y="0"
-                width="200"
-                height="200"
-                preserveAspectRatio="xMidYMid meet"
-                className="invert hue-rotate-180 opacity-85"
-              />
+              {frontFailed ? (
+                <SilhouetteFallback />
+              ) : (
+                <image
+                  href="/anatomy/front.jpg"
+                  x="0"
+                  y="0"
+                  width="200"
+                  height="200"
+                  preserveAspectRatio="xMidYMid meet"
+                  className="invert hue-rotate-180 opacity-85"
+                  onError={() => setFrontFailed(true)}
+                />
+              )}
               <g style={{ mixBlendMode: 'screen' }}>
                 {/* Cuello / Trapecio / Cuerpo entero fallback */}
                 <ellipse cx="100" cy="40" rx="8" ry="5" fill={getColor(['cuerpo_entero', 'cardio'])} />
@@ -88,15 +103,20 @@ export const MuscleAnatomySVG: React.FC<MuscleAnatomySVGProps> = ({
         <div className="flex flex-col items-center">
           <div className="w-full aspect-square rounded-xl bg-zinc-900 overflow-hidden border border-zinc-800 relative">
             <svg viewBox="0 0 200 200" className="w-full h-full" aria-label="Mapa muscular posterior">
-              <image
-                href="/anatomy/back.jpg"
-                x="0"
-                y="0"
-                width="200"
-                height="200"
-                preserveAspectRatio="xMidYMid meet"
-                className="invert hue-rotate-180 opacity-85"
-              />
+              {backFailed ? (
+                <SilhouetteFallback />
+              ) : (
+                <image
+                  href="/anatomy/back.jpg"
+                  x="0"
+                  y="0"
+                  width="200"
+                  height="200"
+                  preserveAspectRatio="xMidYMid meet"
+                  className="invert hue-rotate-180 opacity-85"
+                  onError={() => setBackFailed(true)}
+                />
+              )}
               <g style={{ mixBlendMode: 'screen' }}>
                 {/* Deltoides Posterior y Lateral */}
                 <ellipse cx="77" cy="54" rx="7" ry="8" fill={getColor(['deltoides_posterior', 'deltoides_lateral', 'manguito_rotador'])} />

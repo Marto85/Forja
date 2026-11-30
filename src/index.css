@@ -1,9 +1,17 @@
 @import "tailwindcss";
 
 @layer base {
-  html, body {
-    overscroll-behavior-y: contain;
+  html {
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 }
 

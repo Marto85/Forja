@@ -63,7 +63,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={exercise.name}
-        className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -126,7 +126,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
         </div>
 
         {/* Contenido con scroll */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5">
           {tab === 'summary' && (
             <>
               <ExerciseMedia exercise={exercise} />

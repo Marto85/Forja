@@ -66,22 +66,40 @@ export async function warmOfflineMediaCache(
     onProgress?.(done, urls.length);
 
     const BATCH_SIZE = 6;
+    const failedUrls: string[] = [];
+
+    const fetchAndCache = async (url: string): Promise<boolean> => {
+      try {
+        const res = await fetch(url, { cache: 'default' });
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.startsWith('image/')) {
+          await cache.put(url, res.clone());
+          done++;
+          return true;
+        }
+      } catch {
+        // Transient fetch error; caller decides whether to retry
+      }
+      return false;
+    };
+
     for (let i = 0; i < missing.length; i += BATCH_SIZE) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) break;
       const batch = missing.slice(i, i + BATCH_SIZE);
       await Promise.all(
         batch.map(async (url) => {
-          try {
-            const res = await fetch(url, { cache: 'default' });
-            if (res.ok) {
-              await cache.put(url, res.clone());
-              done++;
-            }
-          } catch {
-            // Ignore transient fetch errors; resumable on next run
-          }
+          const ok = await fetchAndCache(url);
+          if (!ok) failedUrls.push(url);
         })
       );
+      onProgress?.(done, urls.length);
+    }
+
+    // One automatic retry pass for transient failures while online
+    for (let i = 0; i < failedUrls.length; i += BATCH_SIZE) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) break;
+      const batch = failedUrls.slice(i, i + BATCH_SIZE);
+      await Promise.all(batch.map((url) => fetchAndCache(url)));
       onProgress?.(done, urls.length);
     }
     return done;

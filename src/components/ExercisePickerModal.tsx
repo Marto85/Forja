@@ -156,7 +156,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl h-[90vh] flex flex-col"
+        className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl h-[90dvh] flex flex-col"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
@@ -394,7 +394,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
             </div>
 
             {/* Lista de ejercicios con miniatura visual */}
-            <div className="flex-1 overflow-y-auto divide-y divide-zinc-900 px-2 py-1">
+            <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-zinc-900 px-2 py-1">
               {filteredExercises.length === 0 ? (
                 <div className="text-center py-12 text-zinc-500 text-sm">
                   No se encontraron ejercicios con esos filtros.
@@ -451,7 +451,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
 
             {/* Botón flotante de confirmación multi-selección */}
             {isMulti && selectedIds.length > 0 && (
-              <div className="p-3 border-t border-zinc-800 bg-zinc-950">
+              <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-zinc-800 bg-zinc-950">
                 <button
                   type="button"
                   onClick={handleConfirmMultiple}

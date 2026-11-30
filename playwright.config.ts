@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
@@ -8,6 +8,17 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     serviceWorkers: 'allow',
   },
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'webkit-iphone',
+      testMatch: /layout\.spec\.ts/,
+      use: { ...devices['iPhone 14'] },
+    },
+  ],
   webServer: {
     command: 'npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173',
