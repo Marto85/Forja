@@ -80,7 +80,7 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
         aria-label="Buscar ejercicio por nombre o sinónimo"
         value={libSearch}
         onChange={(e) => setLibSearch(e.target.value)}
-        placeholder="Buscar por nombre (ej. squat, estocada, polea)..."
+        placeholder="Buscar (ej. squat, estocada, polea)..."
         className="w-full min-h-[44px] bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-blue-500"
       />
 

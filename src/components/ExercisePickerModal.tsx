@@ -271,8 +271,8 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar ejercicio (ej. press, polea, sentadilla)..."
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                  placeholder="Buscar (ej. press, polea, sentadilla)..."
+                  className="w-full min-h-[44px] bg-zinc-900 border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
                 />
               </div>
 

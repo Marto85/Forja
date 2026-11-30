@@ -9,6 +9,7 @@ interface SettingsViewProps {
   backupMessage: string | null;
   storagePersisted?: boolean | null;
   offlineMedia?: OfflineMediaStatus;
+  buildId?: string;
   syncingApp?: boolean;
   syncMessage?: string | null;
   onSyncApp?: () => void;
@@ -25,6 +26,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   backupMessage,
   storagePersisted,
   offlineMedia,
+  buildId,
   syncingApp = false,
   syncMessage = null,
   onSyncApp,
@@ -245,7 +247,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={onWarmOfflineMedia}
-                    className="min-h-[36px] px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold shrink-0"
+                    className="min-h-[44px] px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold shrink-0"
                   >
                     Descargar fotos
                   </button>
@@ -269,13 +271,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <strong className={offlineMedia.swActive ? 'text-emerald-400' : 'text-amber-400'}>
                   {offlineMedia.swActive ? 'Service Worker activo' : 'Esperando activación (recargá una vez)'}
                 </strong>
+                {buildId && buildId !== 'dev' && (
+                  <span className="block text-[10px] text-zinc-500 mt-0.5">
+                    Versión: {buildId.slice(0, 16).replace('T', ' ')}
+                  </span>
+                )}
               </span>
               {onSyncApp && (
                 <button
                   type="button"
                   onClick={onSyncApp}
                   disabled={syncingApp}
-                  className="min-h-[36px] px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-zinc-100 font-semibold flex items-center gap-1.5 shrink-0"
+                  className="min-h-[44px] px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-zinc-100 font-semibold flex items-center gap-1.5 shrink-0"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncingApp ? 'animate-spin' : ''}`} />
                   {syncingApp ? 'Sincronizando...' : 'Sincronizar'}
@@ -310,7 +317,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={onRequestStoragePersistence}
-                className="min-h-[36px] px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold shrink-0"
+                className="min-h-[44px] px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold shrink-0"
               >
                 Proteger
               </button>

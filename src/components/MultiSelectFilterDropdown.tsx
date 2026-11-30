@@ -90,7 +90,7 @@ export function MultiSelectFilterDropdown<T extends string = string>({
           aria-label={label}
           className="absolute left-0 right-0 mt-1.5 z-30 rounded-xl bg-zinc-900 border border-zinc-700 shadow-2xl overflow-hidden"
         >
-          <div className="flex items-center justify-between px-3 py-2 border-b border-zinc-800 bg-zinc-950/60">
+          <div className="flex items-center justify-between px-3 py-1 border-b border-zinc-800 bg-zinc-950/60">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               {label}
             </span>
@@ -98,40 +98,46 @@ export function MultiSelectFilterDropdown<T extends string = string>({
               type="button"
               onClick={() => onChange([])}
               disabled={selected.length === 0}
-              className="text-[11px] font-semibold text-blue-400 hover:text-blue-300 disabled:text-zinc-600 disabled:cursor-not-allowed px-1.5 py-1"
+              className="min-h-[44px] px-2 text-[11px] font-semibold text-blue-400 hover:text-blue-300 disabled:text-zinc-600 disabled:cursor-not-allowed"
             >
               Quitar todos
             </button>
           </div>
-          <div className="max-h-60 overflow-y-auto overscroll-contain divide-y divide-zinc-800/60">
-            {options.map((opt) => {
-              const isChecked = selected.includes(opt.id);
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="option"
-                  aria-selected={isChecked}
-                  onClick={() => toggleOption(opt.id)}
-                  className={`w-full min-h-[44px] px-3 py-2 text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors ${
-                    isChecked
-                      ? 'bg-blue-600/15 text-blue-200'
-                      : 'text-zinc-300 hover:bg-zinc-800/60'
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  <span
-                    className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+          <div className="relative">
+            <div className="max-h-[55dvh] overflow-y-auto overscroll-contain divide-y divide-zinc-800/60 pb-2">
+              {options.map((opt) => {
+                const isChecked = selected.includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isChecked}
+                    onClick={() => toggleOption(opt.id)}
+                    className={`w-full min-h-[44px] px-3 py-2 text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors ${
                       isChecked
-                        ? 'bg-blue-600 border-blue-500 text-white'
-                        : 'border-zinc-600 bg-zinc-950'
+                        ? 'bg-blue-600/15 text-blue-200'
+                        : 'text-zinc-300 hover:bg-zinc-800/60'
                     }`}
                   >
-                    {isChecked && <Check className="w-3 h-3" />}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{opt.label}</span>
+                    <span
+                      className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                        isChecked
+                          ? 'bg-blue-600 border-blue-500 text-white'
+                          : 'border-zinc-600 bg-zinc-950'
+                      }`}
+                    >
+                      {isChecked && <Check className="w-3 h-3" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-zinc-900 to-transparent"
+            />
           </div>
         </div>
       )}

@@ -12,7 +12,12 @@ import { ActiveWorkoutView } from '../components/ActiveWorkoutView';
 import { HistoryView } from '../components/HistoryView';
 import { ExercisePickerModal } from '../components/ExercisePickerModal';
 import { playRestCompleteBeep, unlockAudioContext } from '../utils/audio';
-import { getAllExerciseMediaUrls } from '../utils/offlineMediaCache';
+import {
+  cleanupOutdatedMediaCaches,
+  getAllExerciseMediaUrls,
+  OFFLINE_MEDIA_CACHE_NAME,
+  syncAppVersion,
+} from '../utils/offlineMediaCache';
 
 describe('MuscleAnatomySVG', () => {
   it('resalta al menos una figura SVG para cada subzona definida en MUSCLE_ZONES', () => {
@@ -356,7 +361,7 @@ describe('HistoryView & ExercisePickerModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Quitar todos' }));
     expect(screen.getByText('Todas las zonas')).toBeInTheDocument();
 
-    const searchInput = screen.getByPlaceholderText(/Buscar ejercicio/i);
+    const searchInput = screen.getByPlaceholderText(/Buscar \(ej\./i);
     fireEvent.change(searchInput, { target: { value: 'face pull' } });
     expect(screen.getByText('Face Pull con Soga (Polea)')).toBeInTheDocument();
   });
@@ -365,5 +370,149 @@ describe('HistoryView & ExercisePickerModal', () => {
     const urls = getAllExerciseMediaUrls(DEFAULT_EXERCISES);
     expect(urls.length).toBeGreaterThan(600);
     expect(urls[0]).toMatch(/^\/exercises\/.+\/thumb\.webp$/);
+  });
+
+  it('muestra tarjeta de fotos offline y versión en SettingsView', () => {
+    const onWarm = vi.fn();
+    render(
+      <SettingsView
+        isStandalone={true}
+        settings={{ defaultRestSeconds: 90, soundEnabled: true, defaultBarWeight: 20 }}
+        backupMessage={null}
+        buildId="2026-11-30T11:00:00.000Z"
+        offlineMedia={{ cached: 120, total: 642, downloading: false, swActive: true }}
+        onWarmOfflineMedia={onWarm}
+        onSyncApp={vi.fn()}
+        onUpdateSettings={vi.fn()}
+        onExportBackup={vi.fn()}
+        onImportBackup={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Fotos offline: 120 / 642')).toBeInTheDocument();
+    expect(screen.getByText(/Versión: 2026-11-30 11:00/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar fotos' }));
+    expect(onWarm).toHaveBeenCalled();
+  });
+});
+
+describe('syncAppVersion & cache cleanup', () => {
+  const origOnLine = navigator.onLine;
+  const origFetch = globalThis.fetch;
+  const origSW = navigator.serviceWorker;
+  const origCaches = globalThis.caches;
+
+  afterEach(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: origOnLine });
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: origSW });
+    globalThis.fetch = origFetch;
+    globalThis.caches = origCaches;
+    vi.restoreAllMocks();
+  });
+
+  it('retorna offline cuando navigator.onLine es false', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    expect(await syncAppVersion('build-1')).toBe('offline');
+  });
+
+  it('retorna error cuando /version.json falla aunque haya red', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error('Network down'));
+    expect(await syncAppVersion('build-1')).toBe('error');
+  });
+
+  it('retorna updated cuando /version.json tiene un buildId distinto', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ buildId: 'build-2' }),
+    });
+    const fakeReg = {
+      installing: null,
+      waiting: null,
+      update: vi.fn().mockResolvedValue(undefined),
+    };
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        getRegistration: vi.fn().mockResolvedValue(fakeReg),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+    expect(await syncAppVersion('build-1')).toBe('updated');
+  });
+
+  it('retorna error si el Service Worker nuevo pasa a redundant', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ buildId: 'build-1' }),
+    });
+    const listeners: Record<string, Array<() => void>> = {};
+    const pendingSw = {
+      state: 'installing',
+      addEventListener: (evt: string, cb: () => void) => {
+        listeners[evt] = listeners[evt] ?? [];
+        listeners[evt].push(cb);
+      },
+    };
+    const fakeReg = {
+      installing: pendingSw,
+      waiting: null,
+      update: vi.fn().mockImplementation(async () => {
+        setTimeout(() => {
+          pendingSw.state = 'redundant';
+          listeners.statechange?.forEach((cb) => cb());
+        }, 0);
+      }),
+    };
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        getRegistration: vi.fn().mockResolvedValue(fakeReg),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+    expect(await syncAppVersion('build-1')).toBe('error');
+  });
+
+  it('retorna up_to_date cuando buildId coincide y no hay SW pendiente', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ buildId: 'build-1' }),
+    });
+    const fakeReg = {
+      installing: null,
+      waiting: null,
+      update: vi.fn().mockResolvedValue(undefined),
+    };
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        getRegistration: vi.fn().mockResolvedValue(fakeReg),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+    expect(await syncAppVersion('build-1')).toBe('up_to_date');
+  });
+
+  it('elimina caches antiguos de fotos pero conserva el actual', async () => {
+    const deleteMock = vi.fn().mockResolvedValue(true);
+    globalThis.caches = {
+      keys: vi.fn().mockResolvedValue([
+        'forja-exercises-media-v1',
+        OFFLINE_MEDIA_CACHE_NAME,
+        'workbox-precache-v2',
+      ]),
+      delete: deleteMock,
+    } as unknown as CacheStorage;
+
+    const deleted = await cleanupOutdatedMediaCaches();
+    expect(deleted).toBe(1);
+    expect(deleteMock).toHaveBeenCalledWith('forja-exercises-media-v1');
   });
 });

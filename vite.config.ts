@@ -3,10 +3,25 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const buildId = new Date().toISOString();
+
 export default defineConfig({
+  define: {
+    __BUILD_ID__: JSON.stringify(buildId),
+  },
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'forja-version-json',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'version.json',
+          source: JSON.stringify({ buildId }),
+        });
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
@@ -50,7 +65,7 @@ export default defineConfig({
             urlPattern: /\/exercises\/.*\.webp$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'forja-exercises-media-v1',
+              cacheName: 'forja-exercises-media-v2',
               cacheableResponse: {
                 statuses: [0, 200],
               },

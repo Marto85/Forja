@@ -24,7 +24,7 @@ test('funciona completamente offline tras precachear el Service Worker', async (
           const precacheEntries = await precache.keys();
           if (precacheEntries.length < 5) return false;
 
-          const mediaCache = await caches.open('forja-exercises-media-v1');
+          const mediaCache = await caches.open('forja-exercises-media-v2');
           const mediaEntries = await mediaCache.keys();
           return (
             mediaEntries.length >= 620 &&
@@ -96,7 +96,7 @@ test('instala el Service Worker y funciona offline aunque una foto devuelva 503'
           if (!('serviceWorker' in navigator) || !('caches' in window)) return false;
           const reg = await navigator.serviceWorker.ready;
           if (!reg.active || !navigator.serviceWorker.controller) return false;
-          const mediaCache = await caches.open('forja-exercises-media-v1');
+          const mediaCache = await caches.open('forja-exercises-media-v2');
           const entries = await mediaCache.keys();
           const failedCached = await mediaCache.match('/exercises/Zottman_Curl/thumb.webp');
           return entries.length >= 600 && !failedCached;

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
-      "source": "/(sw\\.js|registerSW\\.js|manifest\\.webmanifest)",
+      "source": "/(sw\\.js|registerSW\\.js|manifest\\.webmanifest|version\\.json)",
       "headers": [
         {
           "key": "Cache-Control",

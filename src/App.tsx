@@ -18,6 +18,8 @@ import { ExercisesLibraryView } from './components/ExercisesLibraryView';
 import { HistoryView } from './components/HistoryView';
 import { SettingsView } from './components/SettingsView';
 import {
+  APP_BUILD_ID,
+  cleanupOutdatedMediaCaches,
   getAllExerciseMediaUrls,
   getOfflineMediaCount,
   isServiceWorkerControlling,
@@ -131,6 +133,7 @@ export function App() {
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
   const [syncingApp, setSyncingApp] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
 
   const checkOrRequestStoragePersistence = async (): Promise<boolean | null> => {
     if (!('storage' in navigator)) return null;
@@ -223,7 +226,17 @@ export function App() {
     };
   }, []);
 
-  const mediaUrls = useMemo(() => getAllExerciseMediaUrls(exercises), [exercises]);
+  const mediaFoldersKey = useMemo(
+    () =>
+      exercises
+        .map((e) => e.mediaFolder ?? '')
+        .filter(Boolean)
+        .join('|'),
+    [exercises]
+  );
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const mediaUrls = useMemo(() => getAllExerciseMediaUrls(exercises), [mediaFoldersKey]);
 
   const handleWarmOfflineMedia = async () => {
     if (mediaUrls.length === 0) return;
@@ -258,9 +271,12 @@ export function App() {
     }
     if (status === 'up_to_date') {
       await handleWarmOfflineMedia();
+      setUpdateAvailable(false);
       setSyncMessage('Ya tenés la última versión instalada.');
     } else if (status === 'offline') {
       setSyncMessage('Sin conexión. Conectate a Wi-Fi o datos para sincronizar.');
+    } else if (status === 'error') {
+      setSyncMessage('No se pudo conectar con el servidor.');
     } else {
       setSyncMessage('Actualizá la página para comprobar cambios.');
     }
@@ -271,6 +287,7 @@ export function App() {
     if (!ready || mediaUrls.length === 0) return;
     let active = true;
     const syncCache = async () => {
+      await cleanupOutdatedMediaCaches();
       const [swActive, cached] = await Promise.all([
         isServiceWorkerControlling(),
         getOfflineMediaCount(mediaUrls),
@@ -282,7 +299,15 @@ export function App() {
         downloading: false,
         swActive,
       });
-      if (cached < mediaUrls.length && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      const saveData =
+        typeof navigator !== 'undefined' &&
+        (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData ===
+          true;
+      if (
+        cached < mediaUrls.length &&
+        !saveData &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false)
+      ) {
         setOfflineMedia((prev) => ({ ...prev, downloading: true }));
         const finalCount = await warmOfflineMediaCache(mediaUrls, (done, total) => {
           if (!active) return;
@@ -303,6 +328,33 @@ export function App() {
       active = false;
     };
   }, [ready, mediaUrls]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    let active = true;
+    let registration: ServiceWorkerRegistration | undefined;
+    const onUpdateFound = () => {
+      const installing = registration?.installing;
+      if (!installing) return;
+      installing.addEventListener('statechange', () => {
+        if (active && installing.state === 'installed' && navigator.serviceWorker.controller) {
+          setUpdateAvailable(true);
+        }
+      });
+    };
+    void navigator.serviceWorker.getRegistration().then((reg) => {
+      if (!active || !reg) return;
+      registration = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        setUpdateAvailable(true);
+      }
+      reg.addEventListener('updatefound', onUpdateFound);
+    });
+    return () => {
+      active = false;
+      registration?.removeEventListener('updatefound', onUpdateFound);
+    };
+  }, []);
 
   const exercisesMap = useMemo(() => {
     const map: Record<string, Exercise> = {};
@@ -533,6 +585,16 @@ export function App() {
                 <span className="text-[11px] text-zinc-400">Musculación &amp; Rutinas</span>
               </div>
             </div>
+            {updateAvailable && (
+              <button
+                type="button"
+                onClick={handleSyncApp}
+                disabled={syncingApp}
+                className="min-h-[44px] px-3 rounded-xl bg-blue-600/20 border border-blue-500/40 text-xs font-semibold text-blue-300 hover:bg-blue-600/30"
+              >
+                {syncingApp ? 'Actualizando...' : 'Hay una versión nueva'}
+              </button>
+            )}
           </header>
         )}
 
@@ -593,6 +655,7 @@ export function App() {
                 backupMessage={backupMessage}
                 storagePersisted={storagePersisted}
                 offlineMedia={offlineMedia}
+                buildId={APP_BUILD_ID}
                 syncingApp={syncingApp}
                 syncMessage={syncMessage}
                 onSyncApp={handleSyncApp}

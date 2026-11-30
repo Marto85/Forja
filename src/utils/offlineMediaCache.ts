@@ -1,6 +1,23 @@
 import type { Exercise } from '../types/workout';
 
-export const OFFLINE_MEDIA_CACHE_NAME = 'forja-exercises-media-v1';
+export const OFFLINE_MEDIA_CACHE_NAME = 'forja-exercises-media-v2';
+const OFFLINE_MEDIA_CACHE_PREFIX = 'forja-exercises-media-';
+
+export const APP_BUILD_ID = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : 'dev';
+
+export async function cleanupOutdatedMediaCaches(): Promise<number> {
+  if (typeof caches === 'undefined') return 0;
+  try {
+    const keys = await caches.keys();
+    const outdated = keys.filter(
+      (k) => k.startsWith(OFFLINE_MEDIA_CACHE_PREFIX) && k !== OFFLINE_MEDIA_CACHE_NAME
+    );
+    await Promise.all(outdated.map((k) => caches.delete(k)));
+    return outdated.length;
+  } catch {
+    return 0;
+  }
+}
 
 export interface OfflineMediaStatus {
   cached: number;
@@ -108,59 +125,93 @@ export async function warmOfflineMediaCache(
   }
 }
 
-export type AppSyncStatus = 'updated' | 'up_to_date' | 'offline' | 'unsupported';
+export type AppSyncStatus = 'updated' | 'up_to_date' | 'offline' | 'error' | 'unsupported';
+
+const SW_ACTIVATE_TIMEOUT_MS = 30_000;
+
+async function fetchRemoteBuildId(): Promise<{ ok: boolean; buildId: string | null }> {
+  try {
+    const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return { ok: false, buildId: null };
+    const data = (await res.json()) as { buildId?: unknown };
+    return {
+      ok: true,
+      buildId: typeof data?.buildId === 'string' ? data.buildId : null,
+    };
+  } catch {
+    return { ok: false, buildId: null };
+  }
+}
 
 /**
- * Fuerza la comprobación de una nueva versión del Service Worker en el servidor
- * y espera su activación para aplicar deploys recientes sin desinstalar la PWA.
+ * Comprueba /version.json sin caché y fuerza reg.update() del Service Worker
+ * para detectar deploys recientes en Vercel sin desinstalar la PWA.
  */
-export async function syncAppVersion(): Promise<AppSyncStatus> {
+export async function syncAppVersion(
+  currentBuildId: string = APP_BUILD_ID
+): Promise<AppSyncStatus> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return 'unsupported';
+
+  const remote = await fetchRemoteBuildId();
+  if (!remote.ok) return 'error';
+
+  const hasNewRemoteBuild =
+    Boolean(remote.buildId) && currentBuildId !== 'dev' && remote.buildId !== currentBuildId;
+
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return hasNewRemoteBuild ? 'updated' : 'unsupported';
+  }
+
   try {
     const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) return 'unsupported';
+    if (!reg) {
+      return hasNewRemoteBuild ? 'updated' : 'unsupported';
+    }
 
-    const prevScriptUrl = reg.active?.scriptURL ?? null;
     let controllerChanged = false;
     const onController = () => {
       controllerChanged = true;
     };
     navigator.serviceWorker.addEventListener('controllerchange', onController, { once: true });
 
-    await reg.update();
+    try {
+      await reg.update();
+    } catch {
+      navigator.serviceWorker.removeEventListener('controllerchange', onController);
+      return 'error';
+    }
 
     const pending = reg.installing ?? reg.waiting;
     if (pending) {
-      await new Promise<void>((resolve) => {
+      const outcome = await new Promise<'activated' | 'failed'>((resolve) => {
         let resolved = false;
-        const finish = () => {
+        const finish = (res: 'activated' | 'failed') => {
           if (!resolved) {
             resolved = true;
-            resolve();
+            resolve(res);
           }
         };
-        navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
+        const onCtrlFinish = () => finish('activated');
+        navigator.serviceWorker.addEventListener('controllerchange', onCtrlFinish, { once: true });
         pending.addEventListener('statechange', () => {
-          if (pending.state === 'activated' || pending.state === 'redundant') {
-            finish();
+          if (pending.state === 'activated') {
+            finish('activated');
+          } else if (pending.state === 'redundant') {
+            finish('failed');
           }
         });
-        setTimeout(finish, 8_000);
+        setTimeout(() => finish('failed'), SW_ACTIVATE_TIMEOUT_MS);
       });
       navigator.serviceWorker.removeEventListener('controllerchange', onController);
-      return 'updated';
+      return outcome === 'activated' ? 'updated' : 'error';
     }
 
     navigator.serviceWorker.removeEventListener('controllerchange', onController);
-    if (
-      controllerChanged ||
-      (reg.active?.scriptURL && prevScriptUrl && reg.active.scriptURL !== prevScriptUrl)
-    ) {
+    if (controllerChanged || hasNewRemoteBuild) {
       return 'updated';
     }
     return 'up_to_date';
   } catch {
-    return 'unsupported';
+    return 'error';
   }
 }
