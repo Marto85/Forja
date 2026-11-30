@@ -335,9 +335,19 @@ describe('HistoryView & ExercisePickerModal', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Máquina' }));
+    fireEvent.click(screen.getByRole('button', { name: /Filtrar por Equipamiento/i }));
+    fireEvent.click(screen.getByRole('option', { name: 'Máquina' }));
+    fireEvent.click(screen.getByRole('button', { name: /Filtrar por Equipamiento/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Polea' }));
     expect(screen.getByText('Jalón al Pecho (Polea)')).toBeInTheDocument();
+
+    // Multi-selección de zonas y botón Quitar todos
+    fireEvent.click(screen.getByRole('button', { name: /Filtrar por Zonas musculares/i }));
+    fireEvent.click(screen.getByRole('option', { name: 'Pecho' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Espalda' }));
+    expect(screen.getByText('2 zonas')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar todos' }));
+    expect(screen.getByText('Todas las zonas')).toBeInTheDocument();
 
     const searchInput = screen.getByPlaceholderText(/Buscar ejercicio/i);
     fireEvent.change(searchInput, { target: { value: 'face pull' } });

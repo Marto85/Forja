@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import type { EquipmentTag, Exercise } from '../types/workout';
+import type { EquipmentId, EquipmentTag, Exercise, MuscleZoneId } from '../types/workout';
 import {
   EQUIPMENT_LABEL_MAP,
   EQUIPMENT_OPTIONS,
@@ -10,6 +10,7 @@ import {
   ZONE_LABEL_MAP,
 } from '../data/muscleHierarchy';
 import { ExerciseMedia } from './ExerciseMedia';
+import { MultiSelectFilterDropdown } from './MultiSelectFilterDropdown';
 
 interface ExercisesLibraryViewProps {
   exercises: Exercise[];
@@ -20,28 +21,28 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
   exercises,
   onInspectExercise,
 }) => {
-  const [libZone, setLibZone] = useState<string>('all');
+  const [libZones, setLibZones] = useState<MuscleZoneId[]>([]);
   const [libSubzone, setLibSubzone] = useState<string>('all');
-  const [libEquip, setLibEquip] = useState<string>('all');
+  const [libEquips, setLibEquips] = useState<EquipmentId[]>([]);
   const [libEquipTag, setLibEquipTag] = useState<EquipmentTag | 'all'>('all');
   const [libSearch, setLibSearch] = useState('');
 
   const activeLibZoneMeta = useMemo(
-    () => MUSCLE_ZONES.find((z) => z.id === libZone),
-    [libZone]
+    () => (libZones.length === 1 ? MUSCLE_ZONES.find((z) => z.id === libZones[0]) : undefined),
+    [libZones]
   );
 
   const availableEquipTags = useMemo(
-    () => EQUIPMENT_TAG_OPTIONS.filter((t) => t.parent === libEquip),
-    [libEquip]
+    () => EQUIPMENT_TAG_OPTIONS.filter((t) => libEquips.includes(t.parent)),
+    [libEquips]
   );
 
   const filteredLibrary = useMemo(() => {
     const q = libSearch.trim().toLowerCase();
     return exercises.filter((ex) => {
-      if (libZone !== 'all' && ex.zone !== libZone) return false;
+      if (libZones.length > 0 && !libZones.includes(ex.zone)) return false;
       if (libSubzone !== 'all' && ex.primarySubzone !== libSubzone) return false;
-      if (libEquip !== 'all' && ex.equipment !== libEquip) return false;
+      if (libEquips.length > 0 && !libEquips.includes(ex.equipment)) return false;
       if (libEquipTag !== 'all' && ex.equipmentTag !== libEquipTag) return false;
       if (
         q &&
@@ -52,7 +53,17 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
       }
       return true;
     });
-  }, [exercises, libZone, libSubzone, libEquip, libEquipTag, libSearch]);
+  }, [exercises, libZones, libSubzone, libEquips, libEquipTag, libSearch]);
+
+  const handleZonesChange = (next: MuscleZoneId[]) => {
+    setLibZones(next);
+    setLibSubzone('all');
+  };
+
+  const handleEquipsChange = (next: EquipmentId[]) => {
+    setLibEquips(next);
+    setLibEquipTag('all');
+  };
 
   return (
     <section className="space-y-3">
@@ -73,35 +84,24 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
         className="w-full min-h-[44px] bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-blue-500"
       />
 
-      {/* Zonas */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-        <button
-          type="button"
-          onClick={() => {
-            setLibZone('all');
-            setLibSubzone('all');
-          }}
-          className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-            libZone === 'all' ? 'bg-blue-600 text-white' : 'bg-zinc-900 text-zinc-400'
-          }`}
-        >
-          Todas
-        </button>
-        {MUSCLE_ZONES.map((z) => (
-          <button
-            key={z.id}
-            type="button"
-            onClick={() => {
-              setLibZone(z.id);
-              setLibSubzone('all');
-            }}
-            className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-              libZone === z.id ? 'bg-blue-600 text-white' : 'bg-zinc-900 text-zinc-400'
-            }`}
-          >
-            {z.label}
-          </button>
-        ))}
+      {/* Zonas y Equipamiento desplegables */}
+      <div className="grid grid-cols-2 gap-2">
+        <MultiSelectFilterDropdown
+          label="Zonas musculares"
+          allLabel="Todas las zonas"
+          pluralUnit="zonas"
+          options={MUSCLE_ZONES.map((z) => ({ id: z.id, label: z.label }))}
+          selected={libZones}
+          onChange={handleZonesChange}
+        />
+        <MultiSelectFilterDropdown
+          label="Equipamiento"
+          allLabel="Cualquier equipo"
+          pluralUnit="equipos"
+          options={EQUIPMENT_OPTIONS.map((eq) => ({ id: eq.id, label: eq.label }))}
+          selected={libEquips}
+          onChange={handleEquipsChange}
+        />
       </div>
 
       {/* Subdivisiones */}
@@ -133,37 +133,6 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
         </div>
       )}
 
-      {/* Equipamiento */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-        <button
-          type="button"
-          onClick={() => {
-            setLibEquip('all');
-            setLibEquipTag('all');
-          }}
-          className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
-            libEquip === 'all' ? 'bg-zinc-800 text-zinc-100' : 'bg-zinc-900/50 text-zinc-400'
-          }`}
-        >
-          Cualquier equipo
-        </button>
-        {EQUIPMENT_OPTIONS.map((eq) => (
-          <button
-            key={eq.id}
-            type="button"
-            onClick={() => {
-              setLibEquip(eq.id);
-              setLibEquipTag('all');
-            }}
-            className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
-              libEquip === eq.id ? 'bg-zinc-700 text-white' : 'bg-zinc-900/50 text-zinc-400'
-            }`}
-          >
-            {eq.label}
-          </button>
-        ))}
-      </div>
-
       {/* Sub-filtro de equipamiento */}
       {availableEquipTags.length > 0 && (
         <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
@@ -174,7 +143,9 @@ export const ExercisesLibraryView: React.FC<ExercisesLibraryViewProps> = ({
               libEquipTag === 'all' ? 'bg-zinc-700 text-white' : 'bg-zinc-900 text-zinc-400'
             }`}
           >
-            Todos ({EQUIPMENT_LABEL_MAP[libEquip as keyof typeof EQUIPMENT_LABEL_MAP]})
+            {libEquips.length === 1
+              ? `Todos (${EQUIPMENT_LABEL_MAP[libEquips[0]]})`
+              : 'Todos los subtipos'}
           </button>
           {availableEquipTags.map((tag) => (
             <button

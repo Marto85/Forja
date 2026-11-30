@@ -24,9 +24,11 @@ describe('Forja App Integration', () => {
       expect(screen.getByText(/Biblioteca por Zonas/i)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Piernas' }));
+    fireEvent.click(screen.getByRole('button', { name: /Filtrar por Zonas musculares/i }));
+    fireEvent.click(screen.getByRole('option', { name: 'Piernas' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cuádriceps' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Máquina' }));
+    fireEvent.click(screen.getByRole('button', { name: /Filtrar por Equipamiento/i }));
+    fireEvent.click(screen.getByRole('option', { name: 'Máquina' }));
 
     expect(screen.getByText('Prensa de Piernas 45° (Máquina)')).toBeInTheDocument();
     expect(screen.getByText('Extensión de Cuádriceps en Sillón (Máquina)')).toBeInTheDocument();

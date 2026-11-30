@@ -16,6 +16,7 @@ import {
   ZONE_LABEL_MAP,
 } from '../data/muscleHierarchy';
 import { ExerciseMedia } from './ExerciseMedia';
+import { MultiSelectFilterDropdown } from './MultiSelectFilterDropdown';
 
 interface ExercisePickerModalProps {
   exercises: Exercise[];
@@ -39,9 +40,9 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   const isMulti = Boolean(onSelectMultiple);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [search, setSearch] = useState('');
-  const [selectedZone, setSelectedZone] = useState<MuscleZoneId | 'all'>('all');
+  const [selectedZones, setSelectedZones] = useState<MuscleZoneId[]>([]);
   const [selectedSubzone, setSelectedSubzone] = useState<MuscleSubzoneId | 'all'>('all');
-  const [selectedEquipment, setSelectedEquipment] = useState<EquipmentId | 'all'>('all');
+  const [selectedEquipments, setSelectedEquipments] = useState<EquipmentId[]>([]);
   const [selectedEquipTag, setSelectedEquipTag] = useState<EquipmentTag | 'all'>('all');
   const [showCustomForm, setShowCustomForm] = useState(false);
 
@@ -60,8 +61,11 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   }, [onClose]);
 
   const activeZoneMeta = useMemo(
-    () => MUSCLE_ZONES.find((z) => z.id === selectedZone),
-    [selectedZone]
+    () =>
+      selectedZones.length === 1
+        ? MUSCLE_ZONES.find((z) => z.id === selectedZones[0])
+        : undefined,
+    [selectedZones]
   );
 
   const customZoneMeta = useMemo(
@@ -70,16 +74,16 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   );
 
   const availableEquipTags = useMemo(
-    () => EQUIPMENT_TAG_OPTIONS.filter((t) => t.parent === selectedEquipment),
-    [selectedEquipment]
+    () => EQUIPMENT_TAG_OPTIONS.filter((t) => selectedEquipments.includes(t.parent)),
+    [selectedEquipments]
   );
 
   const filteredExercises = useMemo(() => {
     const q = search.trim().toLowerCase();
     return exercises.filter((ex) => {
-      if (selectedZone !== 'all' && ex.zone !== selectedZone) return false;
+      if (selectedZones.length > 0 && !selectedZones.includes(ex.zone)) return false;
       if (selectedSubzone !== 'all' && ex.primarySubzone !== selectedSubzone) return false;
-      if (selectedEquipment !== 'all' && ex.equipment !== selectedEquipment) return false;
+      if (selectedEquipments.length > 0 && !selectedEquipments.includes(ex.equipment)) return false;
       if (selectedEquipTag !== 'all' && ex.equipmentTag !== selectedEquipTag) return false;
       if (
         q &&
@@ -90,11 +94,16 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
       }
       return true;
     });
-  }, [exercises, search, selectedZone, selectedSubzone, selectedEquipment, selectedEquipTag]);
+  }, [exercises, search, selectedZones, selectedSubzone, selectedEquipments, selectedEquipTag]);
 
-  const handleZoneChange = (zone: MuscleZoneId | 'all') => {
-    setSelectedZone(zone);
+  const handleZonesChange = (zones: MuscleZoneId[]) => {
+    setSelectedZones(zones);
     setSelectedSubzone('all');
+  };
+
+  const handleEquipmentsChange = (equipments: EquipmentId[]) => {
+    setSelectedEquipments(equipments);
+    setSelectedEquipTag('all');
   };
 
   const handleRowClick = (ex: Exercise) => {
@@ -267,33 +276,24 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                 />
               </div>
 
-              {/* Zonas musculares */}
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-                <button
-                  type="button"
-                  onClick={() => handleZoneChange('all')}
-                  className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                    selectedZone === 'all'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  Todas las zonas
-                </button>
-                {MUSCLE_ZONES.map((zone) => (
-                  <button
-                    key={zone.id}
-                    type="button"
-                    onClick={() => handleZoneChange(zone.id)}
-                    className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                      selectedZone === zone.id
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {zone.label}
-                  </button>
-                ))}
+              {/* Zonas musculares y Equipamiento desplegables */}
+              <div className="grid grid-cols-2 gap-2">
+                <MultiSelectFilterDropdown
+                  label="Zonas musculares"
+                  allLabel="Todas las zonas"
+                  pluralUnit="zonas"
+                  options={MUSCLE_ZONES.map((z) => ({ id: z.id, label: z.label }))}
+                  selected={selectedZones}
+                  onChange={handleZonesChange}
+                />
+                <MultiSelectFilterDropdown
+                  label="Equipamiento"
+                  allLabel="Cualquier equipo"
+                  pluralUnit="equipos"
+                  options={EQUIPMENT_OPTIONS.map((eq) => ({ id: eq.id, label: eq.label }))}
+                  selected={selectedEquipments}
+                  onChange={handleEquipmentsChange}
+                />
               </div>
 
               {/* Subdivisiones dentro de la zona elegida */}
@@ -327,41 +327,6 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                 </div>
               )}
 
-              {/* Filtro por equipamiento */}
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedEquipment('all');
-                    setSelectedEquipTag('all');
-                  }}
-                  className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
-                    selectedEquipment === 'all'
-                      ? 'bg-zinc-800 text-zinc-100'
-                      : 'bg-zinc-900/50 text-zinc-500'
-                  }`}
-                >
-                  Cualquier equipo
-                </button>
-                {EQUIPMENT_OPTIONS.map((eq) => (
-                  <button
-                    key={eq.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedEquipment(eq.id);
-                      setSelectedEquipTag('all');
-                    }}
-                    className={`min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap ${
-                      selectedEquipment === eq.id
-                        ? 'bg-zinc-700 text-white'
-                        : 'bg-zinc-900/50 text-zinc-500'
-                    }`}
-                  >
-                    {eq.label}
-                  </button>
-                ))}
-              </div>
-
               {availableEquipTags.length > 0 && (
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                   <button
@@ -373,7 +338,9 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                         : 'bg-zinc-900/70 text-zinc-400'
                     }`}
                   >
-                    Todos ({EQUIPMENT_LABEL_MAP[selectedEquipment as EquipmentId]})
+                    {selectedEquipments.length === 1
+                      ? `Todos (${EQUIPMENT_LABEL_MAP[selectedEquipments[0]]})`
+                      : 'Todos los subtipos'}
                   </button>
                   {availableEquipTags.map((tag) => (
                     <button
